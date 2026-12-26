@@ -7,6 +7,7 @@
 - 线上地址（GitHub Pages）：<https://joe-qai.github.io/wenxiang/>
 - 技术栈：Vite 5 + React 18 + TypeScript + Zustand + vite-plugin-pwa（纯静态 SPA + PWA）
 - 当前版本：v0.2.0（引擎 `0.2.0`）
+- 测试：`npm test`（Vitest，40 项：梅花易数规则/报数/体用/时间起卦/六类文案/面相跳过/记录与回看/黄金样本）；CI 见 `.github/workflows/ci.yml`
 
 ## 定位与边界
 
@@ -25,6 +26,14 @@ npm run typecheck  # tsc --noEmit
 npm run build      # 类型检查 + 构建 + postbuild（复制 404.html）
 npm run preview    # 预览 dist
 ```
+
+### 推送（需环境变量 GITHUB_TOKEN）
+
+```bash
+node scripts/push-github.mjs "commit message"   # 通过 GitHub API 提交当前工作区到 joe-qai/wenxiang@main
+```
+
+脚本只从环境变量读取 token，不落盘、不打印；工作区文件清单即目标树（node_modules/dist 等自动忽略）。
 
 ## 部署
 

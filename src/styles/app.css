@@ -131,7 +131,10 @@
   .field.err input{border-color:var(--cinnabar);background:#FCF3EF}
   .field .msg{font-size:12px;margin-top:6px;color:var(--muted)}
   .field.err .msg{color:var(--cinnabar)}
-  .field input[type=datetime-local]{font-size:15px;font-weight:600;font-family:var(--sans);height:48px}
+  .field{min-width:0}
+  .field input{max-width:100%;min-width:0}
+  .field input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;font-size:15px;font-weight:600;font-family:var(--sans);height:48px;padding:0 12px;line-height:46px;text-align:left}
+  .field input[type=datetime-local]::-webkit-date-and-time-value{text-align:left;min-height:0}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .pills{display:flex;flex-wrap:wrap;gap:8px}
   .pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 15px;font-size:13px;cursor:pointer;color:var(--ink);transition:all .15s ease;line-height:1.4}
