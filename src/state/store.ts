@@ -184,17 +184,24 @@ export const useStore = create<State>()(
       })
     }),
     {
-      name: 'wenxiang.v1',
-      // 只持久化业务数据；视图与年龄确认不持久化（年龄确认按会话记忆）
-      partialize: (s) => ({
-        records: s.records,
-        quiz: s.quiz,
-        cast: s.cast,
-        castGateAck: s.castGateAck,
-        faceResult: s.faceResult,
-        savedCast: s.savedCast
-      }),
-      version: 1
+      name: 'wenxiang.v2',
+      // 业务数据（records / quiz / faceResult / savedCast）才持久化；
+      // 视图、年龄确认、所问之事(matter)、诚心确认(castGateAck)、结果(result) 都不持久化
+      // 用户反馈：起卦前"所问之事"被缓存成"永远是这件事"不合理 → 每次都要重填
+      partialize: (s) => {
+        const castClean = {
+          ...s.cast,
+          matter: '',
+          result: null
+        } as unknown as CastDraft;
+        return {
+          records: s.records,
+          quiz: s.quiz,
+          cast: castClean,
+          faceResult: s.faceResult,
+          savedCast: s.savedCast
+        };
+      }
     }
   )
 );

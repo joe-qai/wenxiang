@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#F5EFE1"/>
+  <g fill="none" stroke="#2F4F4F" opacity="0.14">
+    <circle cx="1080" cy="90" r="210" stroke-width="2"/>
+    <circle cx="1080" cy="90" r="300" stroke-width="1.4"/>
+    <circle cx="1080" cy="90" r="390" stroke-width="1"/>
+  </g>
+  <g>
+    <rect x="72" y="64" width="92" height="92" rx="20" fill="#B23A2A"/>
+    <rect x="84" y="76" width="68" height="68" rx="13" fill="none" stroke="#F5EFE1" stroke-width="2.4"/>
+    <text x="118" y="148" font-family="'KaiTi','STKaiti','SimSun','Songti SC',serif" font-size="76" fill="#F5EFE1" text-anchor="middle">象</text>
+  </g>
+  <text x="200" y="132" font-family="'Noto Serif SC','Songti SC','STSong','SimSun',serif" font-size="84" font-weight="700" fill="#1E2B2C" letter-spacing="10">问象 Wenxiang</text>
+  <text x="202" y="196" font-family="'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif" font-size="30" fill="#6C665A" letter-spacing="2">传统文化学习与自我复盘工具</text>
+  <g font-family="'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif" font-size="30" fill="#1E2B2C">
+    <circle cx="216" cy="286" r="7" fill="#B23A2A"/>
+    <text x="244" y="298">面相观察 · 15 道自述式题目，照镜自查、可跳过</text>
+    <circle cx="216" cy="352" r="7" fill="#B23A2A"/>
+    <text x="244" y="364">梅花易数 · 时间 / 报数 / 数字起卦，本互变与体用可逐步复核</text>
+    <circle cx="216" cy="418" r="7" fill="#B23A2A"/>
+    <text x="244" y="430">起卦之前 · 无事不起卦，不信不起卦，心不诚不起卦</text>
+  </g>
+  <text x="202" y="548" font-family="'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif" font-size="26" fill="#6C665A">问象见微，事在人为 · 数据只留在你自己的设备</text>
+  <text x="202" y="592" font-family="'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif" font-size="24" fill="#B23A2A">joe-qai.github.io/wenxiang</text>
+</svg>

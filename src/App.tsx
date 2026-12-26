@@ -27,7 +27,6 @@ function goBack(v: ViewName) {
   if (v === 'recordDetail') { go('records'); return; }
   go('home');
 }
-
 /* ============ 壳 ============ */
 const TITLES: Record<ViewName, string> = {
   home: '问象 Wenxiang', faceIntro: '面相观察', faceQuiz: '面相观察', faceResult: '观察结果',
@@ -71,9 +70,9 @@ export default function App() {
           </>
         ) : (
           <>
-            <div className="side"><button className="back" aria-label="返回" onClick={() => goBack(view)}><span dangerouslySetInnerHTML={{ __html: IC.back }} /></button></div>
+            <div className="side"><button type="button" className="back" aria-label="返回" onClick={() => goBack(view)}><span dangerouslySetInnerHTML={{ __html: IC.back }} /></button></div>
             <div className="ttl">{TITLES[view]}</div>
-            <div className="side" />
+            <div className="side"><button type="button" className="back home" aria-label="返回首页" title="返回首页" onClick={() => go('home')}><span dangerouslySetInnerHTML={{ __html: IC.home }} /></button></div>
           </>
         )}
       </header>
@@ -83,7 +82,7 @@ export default function App() {
       {isMain ? (
         <nav className="tabbar">
           {TABS.map((t) => (
-            <button key={t.id} className={`tab ${tab === t.id ? 'on' : ''}`} onClick={() => go(t.id)}>
+            <button type="button" key={t.id} className={`tab ${tab === t.id ? 'on' : ''}`} aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
               <span dangerouslySetInnerHTML={{ __html: t.icon }} /><span>{t.label}</span>
             </button>
           ))}
@@ -127,9 +126,9 @@ function GateGate() {
         <h2>问象</h2>
         <div className="gtxt">本工具面向 <b>18 岁以上成年人</b>，内容为传统文化（《周易》与相术文献）的学习与自我复盘，不含预测、咨询或医疗建议。</div>
         <div className="gbtns">
-          <button className="btn primary" onClick={() => { setAgeAck(true); acceptGate(); }}>我已满 18 岁，进入</button>
+          <button type="button" className="btn primary" onClick={() => { setAgeAck(true); acceptGate(); }}>我已满 18 岁，进入</button>
           <div className="btnrow" style={{ justifyContent: 'center', marginTop: 12 }}>
-            <button className="gno" onClick={denyGate}>我未满 18 岁，或暂不继续</button>
+            <button type="button" className="gno" onClick={denyGate}>我未满 18 岁，或暂不继续</button>
           </div>
         </div>
       </div>
@@ -137,7 +136,7 @@ function GateGate() {
         <div className="gseal seal">象</div>
         <h2>没关系</h2>
         <div className="gtxt">本工具面向 <b>18 岁以上成年人</b>设计。如你是未成年人，请由家长或老师陪同，在适合你的学习渠道了解传统文化。页面已停止，不会记录任何内容。</div>
-        <div className="gbtns"><button className="btn primary" onClick={backFromDeny}>返回，重新选择</button></div>
+        <div className="gbtns"><button type="button" className="btn primary" onClick={backFromDeny}>返回，重新选择</button></div>
         <div className="gtxt" style={{ fontSize: 12, marginTop: 12 }}>点「返回」会回到上一个提示页，无需刷新浏览器。</div>
       </div>
     </div>
@@ -174,9 +173,9 @@ function Modals() {
             <h3>什么时候回看这条记录？</h3>
             <p className="msub">到期后会在首页提醒你；只在本地留一个日期，不发通知。</p>
             <div className="sheetopts">
-              <button className="sheetopt" onClick={() => { s.setDue(rec.id, 7); closeModal(); toast('已设置 7 天后回看'); }}><div><b>7 天后</b><br /><span>短期的一个节律，看看变化</span></div><span>→</span></button>
-              <button className="sheetopt" onClick={() => { s.setDue(rec.id, 30); closeModal(); toast('已设置 30 天后回看'); }}><div><b>30 天后</b><br /><span>中期的回看，适合工作与关系</span></div><span>→</span></button>
-              <div className="btnrow" style={{ marginTop: 2 }}><button className="btn soft" onClick={() => { s.setDue(rec.id, 0); closeModal(); toast('已记入，未设回看日期'); }}>暂不设置</button></div>
+              <button type="button" className="sheetopt" onClick={() => { s.setDue(rec.id, 7); closeModal(); toast('已设置 7 天后回看'); }} aria-label="设置 7 天后回看"><div><b>7 天后</b><br /><span>短期的一个节律，看看变化</span></div><span aria-hidden="true">→</span></button>
+              <button type="button" className="sheetopt" onClick={() => { s.setDue(rec.id, 30); closeModal(); toast('已设置 30 天后回看'); }} aria-label="设置 30 天后回看"><div><b>30 天后</b><br /><span>中期的回看，适合工作与关系</span></div><span aria-hidden="true">→</span></button>
+              <div className="btnrow" style={{ marginTop: 2 }}><button type="button" className="btn soft" onClick={() => { s.setDue(rec.id, 0); closeModal(); toast('已记入，未设回看日期'); }}>暂不设置</button></div>
             </div>
           </>
         ) : null}
@@ -184,21 +183,21 @@ function Modals() {
           <>
             <div className="confirm-t">删除这条记录？</div>
             <div className="confirm-d">删除后无法恢复；只影响本机这一条。</div>
-            <div className="btnrow"><button className="btn ghost" onClick={closeModal}>取消</button><button className="btn cinnabar" onClick={() => { s.deleteRecord(recId); closeModal(); toast('已删除这一条'); }}>删除</button></div>
+            <div className="btnrow"><button type="button" className="btn ghost" onClick={closeModal}>取消</button><button type="button" className="btn cinnabar" onClick={() => { s.deleteRecord(recId); closeModal(); toast('已删除这一条'); }}>删除</button></div>
           </>
         ) : null}
         {modal.kind === 'clear' ? (
           <>
             <div className="confirm-t">清除全部记录？</div>
             <div className="confirm-d">将删除本机上全部 {records.length} 条记录，无法恢复。</div>
-            <div className="btnrow"><button className="btn ghost" onClick={closeModal}>取消</button><button className="btn cinnabar" onClick={() => { s.clearRecords(); closeModal(); toast('已清除本机全部记录'); }}>清除全部</button></div>
+            <div className="btnrow"><button type="button" className="btn ghost" onClick={closeModal}>取消</button><button type="button" className="btn cinnabar" onClick={() => { s.clearRecords(); closeModal(); toast('已清除本机全部记录'); }}>清除全部</button></div>
           </>
         ) : null}
         {modal.kind === 'wipe' ? (
           <>
             <div className="confirm-t">删除我的数据？</div>
             <div className="confirm-d">将清空本机上全部记录（当前 {records.length} 条）以及引导状态，无法恢复。</div>
-            <div className="btnrow"><button className="btn ghost" onClick={closeModal}>取消</button><button className="btn cinnabar" onClick={() => { s.resetAll(); try { sessionStorage.removeItem('wenxiang.ageAck'); } catch { /* ignore */ } closeModal(); toast('已清除本机全部记录'); }}>确认删除</button></div>
+            <div className="btnrow"><button type="button" className="btn ghost" onClick={closeModal}>取消</button><button type="button" className="btn cinnabar" onClick={() => { s.resetAll(); try { sessionStorage.removeItem('wenxiang.ageAck'); } catch { /* ignore */ } closeModal(); toast('已清除本机全部记录'); }}>确认删除</button></div>
           </>
         ) : null}
       </div>
@@ -218,21 +217,21 @@ function VHome() {
         <p className="slogan">问象见微，事在人为。</p>
         <p className="lede">传统文化学习与自我复盘工具 · 数据只留在这台设备</p>
       </section>
-      {due > 0 ? <button className="remind" onClick={() => go('records')}><span className="dot" /><b>有 {due} 条记录可回看</b><span>· 看看当时想的和现在</span></button> : null}
+      {due > 0 ? <button type="button" className="remind" aria-label={`有 ${due} 条记录可回看`} onClick={() => go('records')}><span className="dot" aria-hidden="true" /><b>有 {due} 条记录可回看</b><span>· 看看当时想的和现在</span></button> : null}
       <div className="entries">
-        <button className="entry face" onClick={() => go('faceIntro')}>
-          <span className="stamp">观</span>
+        <button type="button" className="entry face" onClick={() => go('faceIntro')}>
+          <span className="stamp" aria-hidden="true">观</span>
           <div className="num">其一 · 观人</div>
           <div className="etitle">面相观察</div>
           <div className="edesc">15 道自述式题目，引导你观察三停、五官与神态，并附上中性的生活化建议。</div>
-          <div className="arrow"><span dangerouslySetInnerHTML={{ __html: IC.arrow }} /></div>
+          <div className="arrow" aria-hidden="true"><span dangerouslySetInnerHTML={{ __html: IC.arrow }} /></div>
         </button>
-        <button className="entry hex" onClick={() => go('castGate')}>
-          <span className="stamp">易</span>
+        <button type="button" className="entry hex" onClick={() => go('castGate')}>
+          <span className="stamp" aria-hidden="true">易</span>
           <div className="num">其二 · 问事</div>
           <div className="etitle">起卦推演</div>
           <div className="edesc">梅花易数：时间、报数、数字三种起卦，给出本卦、互卦、变卦与体用关系。</div>
-          <div className="arrow"><span dangerouslySetInnerHTML={{ __html: IC.arrow }} /></div>
+          <div className="arrow" aria-hidden="true"><span dangerouslySetInnerHTML={{ __html: IC.arrow }} /></div>
         </button>
       </div>
       <p className="footnote">仅供传统文化学习与自我复盘参考，不构成任何预测、医疗、投资、法律或心理建议。</p>
@@ -267,8 +266,8 @@ function VFaceIntro() {
         </ol>
       </div>
       <div className="notebox">涉及健康、病理的描述一概不作判断；对外貌、人格与价值不作评价。请以学习与自我观察的心态使用。</div>
-      <button className="btn primary" onClick={() => startQuiz()}>{hasProgress ? `继续上次 · 第 ${quiz.idx + 1} 题（共 ${QUESTIONS.length} 题）` : '开始观察'}</button>
-      {answered > 0 ? <div className="btnrow"><button className="btn ghost" onClick={() => resetQuiz()}>重新开始</button></div> : null}
+      <button type="button" className="btn primary" onClick={() => startQuiz()} aria-label={hasProgress ? `继续上次，第 ${quiz.idx + 1} 题` : '开始观察'}>{hasProgress ? `继续上次 · 第 ${quiz.idx + 1} 题（共 ${QUESTIONS.length} 题）` : '开始观察'}</button>
+      {answered > 0 ? <div className="btnrow"><button type="button" className="btn ghost" onClick={() => resetQuiz()}>重新开始</button></div> : null}
     </>
   );
 }
@@ -298,15 +297,15 @@ function VFaceQuiz() {
       <div className="qprompt">{q.q}</div>
       <div className="opts">
         {q.o.map((t, oi) => (
-          <button key={oi} className={`opt ${picked === oi ? 'on' : ''}`} onClick={() => { st.answerQuestion(oi); document.getElementById('view')?.scrollTo(0, 0); }}><span className="dot" />{t}</button>
+          <button type="button" key={oi} role="radio" aria-checked={picked === oi} className={`opt ${picked === oi ? 'on' : ''}`} onClick={() => { st.answerQuestion(oi); document.getElementById('view')?.scrollTo(0, 0); }}><span className="dot" aria-hidden="true" />{t}</button>
         ))}
         {skipped
-          ? <button className="opt skip on" onClick={() => st.unskipQuestion()}><span className="dot" />{SKIP_LABEL}</button>
-          : <button className="opt skip" onClick={() => { st.skipQuestion(); document.getElementById('view')?.scrollTo(0, 0); }}><span className="dot" />{SKIP_LABEL}</button>}
+          ? <button type="button" role="radio" aria-checked={true} className="opt skip on" onClick={() => st.unskipQuestion()}><span className="dot" aria-hidden="true" />{SKIP_LABEL}</button>
+          : <button type="button" role="radio" aria-checked={false} className="opt skip" onClick={() => { st.skipQuestion(); document.getElementById('view')?.scrollTo(0, 0); }}><span className="dot" aria-hidden="true" />{SKIP_LABEL}</button>}
       </div>
       <div className="quiznav">
-        <button className="btn ghost prev" disabled={i === 0} onClick={() => { st.prevQuestion(); document.getElementById('view')?.scrollTo(0, 0); }}><span dangerouslySetInnerHTML={{ __html: IC.back }} /></button>
-        <button className="btn primary next" disabled={!canNext} onClick={doNext}>{last ? '查看观察结果' : '下一题'}</button>
+        <button type="button" className="btn ghost prev" disabled={i === 0} aria-label="上一题" onClick={() => { st.prevQuestion(); document.getElementById('view')?.scrollTo(0, 0); }}><span dangerouslySetInnerHTML={{ __html: IC.back }} /></button>
+        <button type="button" className="btn primary next" disabled={!canNext} onClick={doNext}>{last ? '查看观察结果' : '下一题'}</button>
       </div>
       <p className="tiny muted" style={{ textAlign: 'center', marginTop: 12 }}>已答 {answeredN} / {total} 题，已跳过 {skippedN} 题；跳过的题不会带来任何结果，随时可回上一题补答。</p>
     </>
@@ -344,7 +343,7 @@ function VFaceResult() {
               <div className="t"><b>{it.lead}</b>{it.text}</div>
               <div className="meta">
                 <span className="qtag">{it.id}</span>
-                <button className="srcbtn" onClick={() => setOpenSrc(openSrc === it.id + idx ? null : it.id + idx)}>出处 · {it.src.split('·')[0].trim()}</button>
+                <button type="button" className="srcbtn" aria-expanded={openSrc === it.id + idx} aria-label={`出处 · ${it.src.split('·')[0].trim()}`} onClick={() => setOpenSrc(openSrc === it.id + idx ? null : it.id + idx)}>出处 · {it.src.split('·')[0].trim()}</button>
               </div>
               <div className={`srcnote ${openSrc === it.id + idx ? 'open' : ''}`}>{it.src}　｜　规则条目 {it.id}（原创白话转述，非古籍原文）</div>
             </div>
@@ -357,8 +356,8 @@ function VFaceResult() {
       </div>
       <div className="disclaimerline">本页基于你的自述按规则模板整理，仅作传统文化学习与自我观察参考，不构成医疗、心理或任何决策建议；不对你的外貌、人格与价值作评价。</div>
       <div className="btnrow" style={{ marginTop: 18 }}>
-        <button className="btn ghost" onClick={saveFace}>记入我的记录</button>
-        <button className="btn primary" onClick={() => go('castGate')}>起一卦对照</button>
+        <button type="button" className="btn ghost" onClick={saveFace}>记入我的记录</button>
+        <button type="button" className="btn primary" onClick={() => go('castGate')}>起一卦对照</button>
       </div>
     </>
   );
@@ -370,25 +369,34 @@ function VCastGate() {
   const matter = useStore((s) => s.cast.matter);
   const { setCastGateAck, setMatter } = useStore.getState();
   const ok = ack && matter.trim().length >= 2;
+  // 进入本页时：把上一次起卦的"所问"清空（会话内也不缓存成"永远是这件事"）
+  useEffect(() => {
+    const s = useStore.getState();
+    if (s.cast.matter.trim().length >= 2) {
+      s.setMatter('');
+      s.setCastGateAck(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <>
       <div className="pagehead">
         <div className="k">其二 · 问事</div>
         <h1>起卦之前</h1>
-        <p className="sub">依传统规约，起卦讲究“三不占”。先确认这三件事，再选择起卦方式。</p>
+        <p className="sub">依传统规约，起卦讲究"三不占"。先确认这三件事，再选择起卦方式。每一次起卦都要重新写下你要问的那件事，不会被缓存。</p>
       </div>
       <div className="card gatecard">
         <div className="gate-item"><span className="gi-no">一</span><div><b>无事不起卦</b><span>心里没有一件具体要问的事，就不起卦。先把你真正想问的事写下来。</span></div></div>
         <div className="gate-item"><span className="gi-no">二</span><div><b>不信不起卦</b><span>如果你并不相信这套传统规则与推演方式，请不要起卦，也不必勉强自己。</span></div></div>
         <div className="gate-item"><span className="gi-no">三</span><div><b>心不诚不起卦</b><span>不是真心想把这件事看清，只是好奇、试探或随手摇一摇，请先放下，改日再来。</span></div></div>
       </div>
-      <div className="sectlabel"><span>我想问的事（一句话即可，仅存本机）</span><span className="tiny">必填</span></div>
+      <div className="sectlabel"><span>我想问的事（一句话即可，仅存本机）</span><span className="tiny">必填 · 每次重新填写</span></div>
       <div className="field"><input id="matterInput" className="matter" type="text" maxLength={60} placeholder="例如：这次要不要换工作？" value={matter} onChange={(e) => setMatter(e.target.value)} /></div>
-      <p className="tiny muted" id="matterHint" style={{ marginTop: -6 }}>{matter.trim().length >= 2 ? '已记下这件事。起卦后不可改，想重摇请回上一步。' : '先写下你要问的那件事，至少 2 个字。'}</p>
+      <p className="tiny muted" id="matterHint" style={{ marginTop: -6 }}>{matter.trim().length >= 2 ? '已记下这一次要问的事。起卦后不可改，想重摇请回上一步重新填写。' : '先写下这一次要问的那件事，至少 2 个字。每次起卦都会清空重来。'}</p>
       <div className="sectlabel"><span>诚心确认</span></div>
-      <button className={`opt ${ack ? 'on' : ''}`} onClick={() => setCastGateAck(!ack)}><span className="dot" /><span>我已想清楚要问的事，诚心起这一卦，不对结果预设答案。</span></button>
-      <div className="cta"><button className="btn primary" id="gateBtn" disabled={!ok} onClick={() => { if (!ok) { toast('请先写下所问之事，并勾选诚心确认'); return; } go('castPick'); }}>三不占已确认，选择起卦方式</button></div>
-      <div className="btnrow"><button className="btn ghost" onClick={() => go('home')}>暂不起卦，回首页</button></div>
+      <button type="button" role="checkbox" aria-checked={ack} className={`opt ${ack ? 'on' : ''}`} onClick={() => setCastGateAck(!ack)}><span className="dot" aria-hidden="true" /><span>我已想清楚要问的事，诚心起这一卦，不对结果预设答案。</span></button>
+      <div className="cta"><button type="button" className="btn primary" id="gateBtn" disabled={!ok} onClick={() => { if (!ok) { toast('请先写下所问之事，并勾选诚心确认'); return; } go('castPick'); }}>三不占已确认，选择起卦方式</button></div>
+      <div className="btnrow"><button type="button" className="btn ghost" onClick={() => go('home')}>暂不起卦，回首页</button></div>
       <p className="disclaimerline">三不占为传统易占的规约，本页仅作提醒；本工具不提供预测或化解服务。</p>
     </>
   );
@@ -416,7 +424,7 @@ function VCastPick() {
       </div>
       <div className="entries" style={{ marginTop: 16 }}>
         {cards.map((c) => (
-          <button key={c.id} className="card" style={{ textAlign: 'left', cursor: 'pointer', position: 'relative', padding: '18px 18px 16px' }} onClick={() => pick(c.id)}>
+          <button type="button" key={c.id} className="card" aria-label={`选择${c.t}`} style={{ textAlign: 'left', cursor: 'pointer', position: 'relative', padding: '18px 18px 16px' }} onClick={() => pick(c.id)}>
             <div className="num kicker" style={{ opacity: 1 }}>{c.icon} · {c.tag}</div>
             <div className="etitle serif" style={{ fontSize: 21, marginTop: 6, fontWeight: 700 }}>{c.t}</div>
             <div className="small muted" style={{ marginTop: 5, paddingRight: 34 }}>{c.d}</div>
@@ -434,7 +442,7 @@ function TopicPills() {
   const setTopic = useStore((s) => s.setTopic);
   return (
     <div className="pills" id="topicPills">
-      {TOPICS.map((t) => <button key={t} className={`pill ${topic === t ? 'on' : ''}`} onClick={() => setTopic(t)}>{t}</button>)}
+      {TOPICS.map((t) => <button type="button" key={t} role="radio" aria-checked={topic === t} className={`pill ${topic === t ? 'on' : ''}`} onClick={() => setTopic(t)}>{t}</button>)}
     </div>
   );
 }
@@ -461,7 +469,7 @@ function VCastTime() {
   return (
     <>
       <div className="pagehead"><div className="k">梅花易数 · 时间起卦</div><h1>以此时起卦</h1><p className="sub">默认取你此刻的本地时间，也可以手动改为想问事的时刻。</p></div>
-      <div className="sectlabel"><span>起卦时间</span><button className="linkbtn" onClick={() => setCastTime(Date.now())}>用此刻</button></div>
+      <div className="sectlabel"><span>起卦时间</span><button type="button" className="linkbtn" aria-label="用此刻" onClick={() => setCastTime(Date.now())}>用此刻</button></div>
       <div className="field"><input id="timeInput" type="datetime-local" value={dtLocalInput(dt)} onChange={(e) => onInput(e.target.value)} /></div>
       {err || !preview ? (
         <div className="readout"><div className="r"><span>农历换算不可用</span><b>请检查浏览器或改用数字起卦</b></div></div>
@@ -476,7 +484,7 @@ function VCastTime() {
       <div className="sectlabel"><span>这件事更接近哪一类？</span><span className="tiny">影响解读侧重，不影响起卦</span></div>
       <TopicPills />
       <div className="notebox">起卦后结果确定，不可修改；若想重摇，请回到上一步重新选择。</div>
-      <div className="cta"><button className="btn primary" id="timeCastBtn" onClick={doCast}>以此时间起卦</button></div>
+      <div className="cta"><button type="button" className="btn primary" id="timeCastBtn" onClick={doCast}>以此时间起卦</button></div>
     </>
   );
 }
@@ -511,7 +519,7 @@ function VCastReport() {
           <div className="msg">{rb !== null ? `已输入 ${rb}` : '请输入 1–999 的整数'}</div>
         </div>
       </div>
-      <button className="linkbtn" onClick={fillRandom} style={{ textDecorationThickness: 1 }}>想不出来？让页面帮你随机取两个数（浏览器安全随机源，可手改）</button>
+      <button type="button" className="linkbtn" aria-label="随机取两个数" onClick={fillRandom} style={{ textDecorationThickness: 1 }}>想不出来？让页面帮你随机取两个数（浏览器安全随机源，可手改）</button>
       {preview ? (
         <div className="readout">
           <div className="r"><span>上卦</span><b>{TRI[preview.ben.upper].n}{TRI[preview.ben.upper].nat}</b></div>
@@ -521,7 +529,7 @@ function VCastReport() {
       ) : null}
       <div className="sectlabel"><span>这件事更接近哪一类？</span></div>
       <TopicPills />
-      <div className="cta"><button className="btn primary" id="repBtn" disabled={!ok} onClick={doCast}>起卦</button></div>
+      <div className="cta"><button type="button" className="btn primary" id="repBtn" disabled={!ok} onClick={doCast}>起卦</button></div>
     </>
   );
 }
@@ -553,7 +561,7 @@ function VCastNumber() {
       ) : null}
       <div className="sectlabel"><span>这件事更接近哪一类？</span></div>
       <TopicPills />
-      <div className="cta"><button className="btn primary" id="numBtn" disabled={!ok} onClick={doCast}>起卦</button></div>
+      <div className="cta"><button type="button" className="btn primary" id="numBtn" disabled={!ok} onClick={doCast}>起卦</button></div>
     </>
   );
 }
@@ -581,7 +589,7 @@ function VHexResult() {
   const savedCast = useStore((s) => s.savedCast);
   const { addCastRecord, setSavedCast } = useStore.getState();
   const c = cast.result;
-  if (!c) return <div className="empty"><b>还没有卦象</b><div className="btnrow" style={{ justifyContent: 'center' }}><button className="btn primary" onClick={() => go('castPick')}>去起一卦</button></div></div>;
+  if (!c) return <div className="empty"><b>还没有卦象</b><div className="btnrow" style={{ justifyContent: 'center' }}><button type="button" className="btn primary" onClick={() => go('castPick')}>去起一卦</button></div></div>;
   const rd = buildReading(c, c.topic || '工作');
   const yaoName = ['初爻', '二爻', '三爻', '四爻', '五爻', '上爻'][c.moving - 1];
   const saveCast = () => {
@@ -634,8 +642,8 @@ function VHexResult() {
       </div>
       <div className="disclaimerline">本页为传统文化规则推演与原文引用，仅供学习与自我复盘参考，不构成预测、医疗、投资、法律或心理建议，不构成任何准确率承诺。请勿作为重要决策的唯一依据。</div>
       <div className="btnrow" style={{ marginTop: 18 }}>
-        <button className="btn ghost" onClick={saveCast}>记入我的记录</button>
-        <button className="btn primary" onClick={() => go('castGate')}>再起一卦</button>
+        <button type="button" className="btn ghost" onClick={saveCast}>记入我的记录</button>
+        <button type="button" className="btn primary" onClick={() => go('castGate')}>再起一卦</button>
       </div>
     </>
   );
@@ -650,9 +658,9 @@ function VRecords() {
   const openRec = (id: string) => { useStore.getState().setCurrentRec(id); go('recordDetail'); };
   return (
     <>
-      <div className="rhead"><h1>我的记录</h1><button className="linkbtn red" onClick={() => { if (records.length === 0) { toast('没有可清除的记录'); return; } openModal({ kind: 'clear' }); }}>清除全部</button></div>
-      <div className="filters">
-        {(['全部', '卦象', '面相'] as const).map((f) => <button key={f} className={`pill ${filter === f ? 'on' : ''}`} onClick={() => setFilter(f)}>{f}</button>)}
+      <div className="rhead"><h1>我的记录</h1><button type="button" className="linkbtn red" aria-label="清除全部记录" onClick={() => { if (records.length === 0) { toast('没有可清除的记录'); return; } openModal({ kind: 'clear' }); }}>清除全部</button></div>
+      <div className="filters" role="tablist" aria-label="记录筛选">
+        {(['全部', '卦象', '面相'] as const).map((f) => <button type="button" key={f} role="tab" aria-selected={filter === f} className={`pill ${filter === f ? 'on' : ''}`} onClick={() => setFilter(f)}>{f}</button>)}
         <span className="grow" /><span className="tiny muted">{records.length} 条 · 仅本机</span>
       </div>
       {list.length ? (
@@ -671,13 +679,13 @@ function VRecords() {
                   {dueSoon ? <span>{fmtDue(r.due!)} 回看</span> : null}
                   {!r.due ? <span>未设回看</span> : null}
                 </div>
-                <button className="del" aria-label="删除" onClick={(e) => { e.stopPropagation(); openModal({ kind: 'delete', recId: r.id }); }}><span dangerouslySetInnerHTML={{ __html: IC.trash }} /></button>
+                <button type="button" className="del" aria-label={`删除记录：${r.title || r.type}`} onClick={(e) => { e.stopPropagation(); openModal({ kind: 'delete', recId: r.id }); }}><span dangerouslySetInnerHTML={{ __html: IC.trash }} /></button>
               </div>
             );
           })}
         </div>
       ) : (
-        <div className="empty"><div className="ic">象</div><b>还没有记录</b><p>从一次面相观察或一卦开始。记录只存在这台设备里，别人看不到。</p><button className="btn primary" onClick={() => go('home')}>回首页开始</button></div>
+        <div className="empty"><div className="ic" aria-hidden="true">象</div><b>还没有记录</b><p>从一次面相观察或一卦开始。记录只存在这台设备里，别人看不到。</p><button type="button" className="btn primary" onClick={() => go('home')}>回首页开始</button></div>
       )}
       <p className="footnote" style={{ textAlign: 'left', marginTop: 20 }}>记录保存在你当前浏览器的本地存储中；换设备或清除浏览器数据后会消失。可在“关于 → 删除我的数据”一键清空。</p>
     </>
@@ -719,7 +727,7 @@ function VRecordDetail() {
             {r.face.items.map((it, idx) => (
               <div className="itemrow" key={it.id + idx}>
                 <div className="t"><b>{it.lead}</b>{it.text}</div>
-                <div className="meta"><span className="qtag">{it.id}</span><button className="srcbtn" onClick={() => setOpenSrc(openSrc === it.id + idx ? null : it.id + idx)}>出处 · {it.src.split('·')[0].trim()}</button></div>
+                <div className="meta"><span className="qtag">{it.id}</span><button type="button" className="srcbtn" aria-expanded={openSrc === it.id + idx} aria-label={`出处 · ${it.src.split('·')[0].trim()}`} onClick={() => setOpenSrc(openSrc === it.id + idx ? null : it.id + idx)}>出处 · {it.src.split('·')[0].trim()}</button></div>
                 <div className={`srcnote ${openSrc === it.id + idx ? 'open' : ''}`}>{it.src}　｜　规则条目 {it.id}（原创白话转述，非古籍原文）</div>
               </div>
             ))}
@@ -729,9 +737,9 @@ function VRecordDetail() {
       <div className="fbcard">
         <h3>后来怎样了？</h3>
         <p className="tiny muted" style={{ marginTop: 4 }}>给未来的自己留一条回看记录（只存本机）。</p>
-        <div className="fbopts">{fb.map((f) => <button key={f} className={`pill ${r.feedback === f ? 'on' : ''}`} onClick={() => { setFeedback(r.id, f); setSavedShow(true); toast('已记下“' + f + '”'); }}>{f}</button>)}</div>
+        <div className="fbopts" role="tablist" aria-label="回看结果">{fb.map((f) => <button type="button" key={f} role="tab" aria-selected={r.feedback === f} className={`pill ${r.feedback === f ? 'on' : ''}`} onClick={() => { setFeedback(r.id, f); setSavedShow(true); toast('已记下“' + f + '”'); }}>{f}</button>)}</div>
         <textarea className="textarea-note" placeholder="想补充一句话吗？（可选，仅本机保存）" value={note} onChange={(e) => setNote(e.target.value)} />
-        <div className="btnrow" style={{ marginTop: 10 }}><button className="btn soft" onClick={() => { setFeedbackNote(r.id, note); setSavedShow(true); toast('已在本机保存'); }}>保存这句话</button></div>
+        <div className="btnrow" style={{ marginTop: 10 }}><button type="button" className="btn soft" onClick={() => { setFeedbackNote(r.id, note); setSavedShow(true); toast('已在本机保存'); }}>保存这句话</button></div>
         <div className="fbsaved" style={{ display: savedShow ? 'block' : 'none' }}>已保存在本机</div>
       </div>
       <p className="disclaimerline">回填仅用于你自己的复盘，不用于任何对外统计或准确率宣称。</p>
@@ -761,7 +769,7 @@ function VAbout() {
       <div className="aboutsec">
         <h3>数据说明</h3>
         <ul><li>账号体系安排在后续版本；当前版本你的问卷答案、卦例与复盘内容只保存在这台设备的浏览器里，不上传；</li><li>本地数据可随时在下方一键清除；</li><li>无第三方追踪、无统计脚本。</li></ul>
-        <div className="btnrow"><button className="btn ghost" onClick={() => openModalFromUI({ kind: 'wipe' })}>删除我的数据</button></div>
+        <div className="btnrow"><button type="button" className="btn ghost" aria-label="删除我的数据" onClick={() => openModalFromUI({ kind: 'wipe' })}>删除我的数据</button></div>
       </div>
       <div className="aboutsec">
         <h3>版本与算法口径</h3>

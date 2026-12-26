@@ -90,4 +90,23 @@ describe('记录与回看状态', () => {
     expect(useStore.getState().quiz.answers[0]).toBe(2);
     expect(useStore.getState().quiz.idx).toBe(1);
   });
+
+  it('matter / castGateAck / cast.result 不会进入持久化层（partialize 裁剪）', () => {
+    // 走真实 zustand persist 的 storage 写入路径：Node 下 setup.ts 注入了 MemoryStorage 到 globalThis.localStorage
+    // zustand persist 包一层：{ state: ..., version: ... }
+    const s = useStore.getState();
+    s.addCastRecord(rec('probe', null));
+    s.setMatter('我要问的事');
+    s.setCastGateAck(true);
+    const raw = localStorage.getItem('wenxiang.v2');
+    expect(raw).toBeTruthy();
+    const envelope = JSON.parse(String(raw));
+    const parsed = envelope.state ?? envelope;
+    expect(parsed.cast?.matter ?? '').toBe('');
+    expect(parsed.castGateAck ?? false).toBe(false);
+    expect(parsed.cast?.result ?? null).toBeNull();
+    // 业务字段仍在
+    expect(Array.isArray(parsed.records)).toBe(true);
+    expect(parsed.records.map((r: { id: string }) => r.id)).toContain('probe');
+  });
 });
