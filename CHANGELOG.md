@@ -2,6 +2,37 @@
 
 本项目遵循「日期 + 语义化版本」记录；日期均为北京时间。
 
+## v0.3.9 — 2026-12-27
+
+主题：**Lighthouse 五项 P0 补齐：首屏入口拆包（gzip 101.25 → 73.53 KB）、viewport 允许缩放、单选组 radiogroup、表单 label 关联、语义 h1**。
+
+### 变更
+- **P0-PF-01 首屏拆包**：
+  - `parseShareHash` 抽到无依赖的 `src/share/shareHash.ts`（`shareCard.ts` 再导出兼容旧引用）；入口不再静态引入 `shareCard` / `qrcode-generator`。
+  - 分享面板移至 `src/components/SharePanel.tsx`，由 `React.lazy` 按需加载（含 `qrcode-generator` 与绘制逻辑，独立 chunk gzip 11.82 KB）；保留「保存直接存图 / 分享调系统分享 / 不可用时复制文案」的 v0.3.8 行为。
+  - 爻辞库 `yao-ci.json` 改为结果页挂载后动态 `import('./data/yao')`（独立 chunk gzip 8.94 KB）；未加载时爻辞显示「（暂缺）」，加载完成自动重渲染。
+  - 隐私与协议正文移至 `src/components/LegalSheet.tsx` 懒加载（gzip 3.21 KB），标签元数据拆到 `src/content/legalMeta.ts`。
+  - 面相三视图（说明 / 问卷 / 结果）移至 `src/pages/FaceViews.tsx`、关于页移至 `src/pages/AboutView.tsx`，均按需懒加载；主内容区用 `Suspense` 兜底「载入中…」。
+  - 入口 JS：`index-*.js` 208.34 KB / **gzip 73.53 KB**（清单基线 101.25 KB）；首屏只加载入口 + CSS，不请求分享面板、断语库、爻辞库、面相、关于、协议任一懒加载块。
+- **P0-AC-01 允许缩放**：`index.html` viewport 删除 `maximum-scale=1`，保留 `width=device-width,initial-scale=1,viewport-fit=cover`；系统 200% 缩放不再被禁。
+- **P0-AC-02 单选组语义**：
+  - 面相问卷 `.opts` 补 `role="radiogroup"` + `aria-labelledby="qPrompt"`（题面作组名）；`TopicPills` 补 `role="radiogroup"` + `aria-label="这件事更接近哪一类？"`；所有 `role="radio"` 均在 radiogroup 内。
+  - 记录筛选与「后来怎样了」回看结果由 `role="tablist"/"tab"` 降级为 `role="group"` + `aria-pressed`（本来就不是页签，不带来 tabpanel 负担）。
+- **P0-AC-03 表单 label**：
+  - `#matterInput` 关联 `<label htmlFor="matterInput">` + `aria-describedby="matterHint"` + `aria-required`；`#timeInput` 补 `<label htmlFor="timeInput">起卦时间</label>`。
+  - 报数起卦 `#repA/#repB`、数字起卦 `#numA/#numB` 补唯一 id、`label htmlFor`、`aria-describedby`（`repAHint` / `repBHint` / `numHint`）与 `aria-invalid`。
+  - 复盘一句话 textarea `#fbNote` 补 `.sr-only` 关联 label（新增工具类）。每个视图的输入控件均有可访问名称。
+- **P0-SE-03 语义 h1**：首页 `.bigname`、结果页与记录详情 `.hn`（卦名）、问卷 `.qtitle` 改为 `<h1>`；CSS 类样式与行高保持，视觉零变化；每个视图恰好 1 个 `h1`（首页「问象」/ 结果页「泽山咸」/ 关于页「问象」等）。
+- **守卫测试**：新增 `src/test/p0-build.test.ts`（7 项）：viewport 不含 `maximum-scale`/`user-scalable`、入口不静态 import `shareCard` 与 `data/yao`、四个懒加载模块存在、`radiogroup` 与无 `tablist/tab`、label 关联、h1 语义。
+- 引擎口径不变（`0.2.0`）；LLM 仍关闭（设计稿待拍板）。
+
+### 测试
+- `npx tsc --noEmit` 0 错；Vitest **12 个文件 155 项**通过；`npm run verify` 通过；`npm run build` 成功：
+  - `index-*.js` 208.34 KB（gzip 73.53 KB）、`index-*.css` 31.23 KB（gzip 7.06 KB）
+  - 懒加载块：`SharePanel` gzip 11.82 KB、`reading-library` gzip 21.03 KB、`yao` gzip 8.94 KB、`FaceViews` gzip 5.71 KB、`LegalSheet` gzip 3.21 KB、`AboutView` gzip 1.55 KB、`legalMeta` gzip 0.15 KB
+- Headless Chrome CDP 实测 **28 项**全过（`verify-v039`）：构建产物无 `maximum-scale`；首页/年龄门首屏不请求任何懒加载块；首页、面相三视图、起卦五页、结果页、记录列表、记录详情、关于页、深链回看均恰好 1 个 `h1`；问卷与话题单选均有 `radiogroup`；6 个输入 + 1 个 textarea 均有可访问名称与描述关联；无 `tablist/tab` 孤立角色；分享面板懒加载后「保存直接下载」、协议弹窗打开/切换/Esc、深链 `#hex=31.3` 爻辞加载等回归通过。v0.3.6（19 项）与 v0.3.8（10 项）回归全部通过。
+- Lighthouse 四项分数**仍待实测回填**（本机无 `lighthouse` CLI，不虚构分数；命令见清单 §4）。
+
 ## v0.3.8 — 2026-12-27
 
 主题：**恢复分享兜底：不支持系统分享或分享失败时复制分享文案，可粘贴到微信等应用**。

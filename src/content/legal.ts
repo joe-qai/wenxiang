@@ -1,7 +1,9 @@
 // 隐私与协议短版（A4 / P0）：在「关于 → 隐私与协议」内直接可读，完整版见仓库 docs/。
 // 文案须与实现一致：仅 localStorage('wenxiang.v2') 与 sessionStorage('wenxiang.ageAck')，无账号、无服务端、无第三方追踪。
 
-export type LegalDocKey = 'privacy' | 'terms' | 'pipia';
+import type { LegalDocKey } from './legalMeta';
+export { LEGAL_LABELS } from './legalMeta';
+export type { LegalDocKey } from './legalMeta';
 export interface LegalSection { h: string; lines: string[] }
 export interface LegalDoc { title: string; updated: string; lead: string; sections: LegalSection[] }
 
@@ -112,9 +114,3 @@ export const LEGAL_DOCS: Record<LegalDocKey, LegalDoc> = {
     ],
   },
 };
-
-export const LEGAL_LABELS: Array<{ key: LegalDocKey; label: string }> = [
-  { key: 'privacy', label: '隐私政策' },
-  { key: 'terms', label: '用户协议' },
-  { key: 'pipia', label: '个人信息影响评估' },
-];

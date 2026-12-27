@@ -6,8 +6,8 @@
 
 - 线上地址（GitHub Pages）：<https://joe-qai.github.io/wenxiang/>
 - 技术栈：Vite 5 + React 18 + TypeScript + Zustand + vite-plugin-pwa（纯静态 SPA + PWA）
-- 当前版本：v0.3.8（应用 `0.3.8`；引擎 `0.2.0` 算法口径未变）
-- 测试：`npm test`（Vitest，11 个文件 148 项：梅花易数规则/42 条引擎向量/体用/时间起卦/六类文案/面相跳过/记录与回看/黄金样本/公版爻辞与断语库/解码库按需加载/分享卡数据与二维码深链/分级敏感词表与上线内容安全扫描）；数据校验 `npm run verify`（`verify-yao-ci.mjs` + `check-sources.mjs` 来源引用闭包 + `check:sensitive`）；CI 见 `.github/workflows/deploy.yml`
+- 当前版本：v0.3.9（应用 `0.3.9`；引擎 `0.2.0` 算法口径未变）
+- 测试：`npm test`（Vitest，12 个文件 155 项：梅花易数规则/42 条引擎向量/体用/时间起卦/六类文案/面相跳过/记录与回看/黄金样本/公版爻辞与断语库/解码库按需加载/分享卡数据与二维码深链/分级敏感词表与上线内容安全扫描/P0 体积与无障碍守卫）；数据校验 `npm run verify`（`verify-yao-ci.mjs` + `check-sources.mjs` 来源引用闭包 + `check:sensitive`）；CI 见 `.github/workflows/deploy.yml`
 - 合规与文档：代码 `LICENSE`（MIT）、内容授权 `CONTENT-LICENSE.md`、隐私政策 / 用户协议 / PIPIA 摘要见 `docs/` 与「关于 → 隐私与协议」、引擎口径见 `docs/engine-spec.md`
 
 ## 定位与边界
@@ -17,6 +17,14 @@
 - 「起卦之前」设“三不占”必经页：**无事不起卦、不信不起卦、心不诚不起卦**；须写下所问之事并勾选诚心确认后才能选择起卦方式，所问之事会带入起卦页、结果页与记录详情。
 - 首屏年龄提示面向 18 岁以上成年人；拒绝后可在本页内“返回，重新选择”，无需刷新。
 - v1 明确**不包含**风水、解梦、紫微斗数、中医望诊；后续版本再评估。
+
+## v0.3.9 改了什么（Lighthouse 五项 P0）
+
+- **首屏拆包**：分享面板（`SharePanel`）、爻辞库、断语库、协议正文、面相三视图、关于页全部按需懒加载；入口 gzip 101.25 KB → **73.53 KB**。
+- **允许缩放**：移除 viewport 的 `maximum-scale=1`。
+- **单选语义**：问卷选项与话题单选补 `role="radiogroup"`；记录筛选/回看结果改用 `aria-pressed`。
+- **表单标签**：所问之事、起卦时间、报数/数字输入、复盘 textarea 全部关联 label 与描述。
+- **语义标题**：首页、结果页、记录详情、问卷题组、关于页以 `h1` 承载标题，每视图恰好 1 个。
 
 ## v0.3.8 改了什么（分享兜底恢复）
 

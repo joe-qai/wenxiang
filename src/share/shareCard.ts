@@ -55,14 +55,8 @@ export function shareDeepLink(d: Pick<ShareCardData, 'no' | 'moving'>): string {
   return `${SHARE_SITE_URL}#hex=${d.no}.${d.moving}`;
 }
 
-/** 从 hash 解析分享深链（供应用路由与测试共用）；非法返回 null。 */
-export function parseShareHash(hash: string): { no: number; moving: number } | null {
-  const m = /^#?hex=(\d{1,2})\.([1-6])$/.exec(hash || '');
-  if (!m) return null;
-  const no = Number(m[1]), moving = Number(m[2]);
-  if (!Number.isInteger(no) || no < 1 || no > 64) return null;
-  return { no, moving };
-}
+/** 深链解析已抽到无依赖的 shareHash.ts（入口首屏只引用那里），此处保留再导出兼容测试与旧引用。 */
+export { parseShareHash } from './shareHash';
 
 /** 分享文案（文本版，用于 navigator.share 的 text 字段）；含二维码提示，不含站点地址明文。 */
 export function buildShareText(d: ShareCardData): string {
