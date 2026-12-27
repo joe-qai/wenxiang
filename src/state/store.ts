@@ -51,6 +51,8 @@ interface State {
   castGateAck: boolean;
   currentRec: string | null;
   savedCast: boolean;
+  /** 当前卦象结果来自分享深链（#hex=卦序.动爻）——不持久化；此时不显示「生成分享卡」（不可二次转发），主按钮为「我也起一卦」。 */
+  shared: boolean;
   records: RecordItem[];
 
   setView: (v: ViewName) => void;
@@ -73,6 +75,7 @@ interface State {
   addFaceRecord: (r: RecordItem) => void;
   addCastRecord: (r: RecordItem) => void;
   setSavedCast: (v: boolean) => void;
+  setShared: (v: boolean) => void;
   setDue: (recId: string, days: number) => void;
   setFeedback: (recId: string, val: string) => void;
   setFeedbackNote: (recId: string, note: string) => void;
@@ -99,6 +102,7 @@ export const useStore = create<State>()(
       castGateAck: false,
       currentRec: null,
       savedCast: false,
+      shared: false,
       records: [],
 
       setView: (v) => set((s) => ({
@@ -148,7 +152,7 @@ export const useStore = create<State>()(
       setCastGateAck: (v) => set({ castGateAck: v }),
       setMatter: (v) => set((s) => ({ cast: { ...s.cast, matter: v } })),
       setTopic: (v) => set((s) => ({ cast: { ...s.cast, topic: v } })),
-      setCastResult: (r) => set((s) => ({ cast: { ...s.cast, result: r } })),
+      setCastResult: (r) => set((s) => ({ cast: { ...s.cast, result: r }, shared: false })),
       setReportNum: (i, v) => set((s) => {
         const report = [...s.cast.report] as CastDraft['report'];
         report[i] = v;
@@ -164,6 +168,7 @@ export const useStore = create<State>()(
       addFaceRecord: (r) => set((s) => ({ records: [r, ...s.records] })),
       addCastRecord: (r) => set((s) => ({ records: [r, ...s.records], savedCast: true })),
       setSavedCast: (v) => set({ savedCast: v }),
+      setShared: (v) => set({ shared: v }),
       setDue: (recId, days) => set((s) => ({
         records: s.records.map((r) => r.id === recId
           ? { ...r, due: days ? Date.now() + days * 24 * 3600 * 1000 : null, dueDays: days || undefined }
@@ -180,7 +185,7 @@ export const useStore = create<State>()(
       setCurrentRec: (id) => set({ currentRec: id }),
       resetAll: () => set({
         records: [], quiz: freshQuiz(), faceResult: null, cast: freshCast(),
-        castGateAck: false, currentRec: null, savedCast: false, ageAck: false, view: 'home', tab: 'home'
+        castGateAck: false, currentRec: null, savedCast: false, shared: false, ageAck: false, view: 'home', tab: 'home'
       })
     }),
     {

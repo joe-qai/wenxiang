@@ -47,6 +47,14 @@ function downloadDataUrl(url: string, name: string) {
 }
 
 const go = (v: ViewName) => useStore.getState().setView(v);
+/** 进入起卦（卜卦）流程：此刻才校验是否已确认 18 岁以上；深链回看卦象时不触发。 */
+function enterCastGate() {
+  const st = useStore.getState();
+  let acked = st.ageAck;
+  if (!acked) { try { acked = sessionStorage.getItem('wenxiang.ageAck') === '1'; } catch { /* ignore */ } }
+  if (!acked) useUI.getState().openGate();
+  st.setView('castGate');
+}
 
 function fmtTs(ts: number) { const d = new Date(ts); const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; }
 function fmtDue(ts: number) { const d = new Date(ts); return `${d.getMonth() + 1}月${d.getDate()}日`; }
@@ -54,7 +62,7 @@ function dtLocalInput(dt: Date) { const p = (n: number) => String(n).padStart(2,
 function sanitizeNum(v: string): number | null { const n = Number(v); if (!Number.isFinite(n)) return null; const f = Math.floor(n); if (f < 1 || f > 999) return null; return f; }
 function formatWhen(dt: Date) { const p = (n: number) => String(n).padStart(2, '0'); return `${dt.getFullYear()}-${p(dt.getMonth() + 1)}-${p(dt.getDate())} ${p(dt.getHours())}:${p(dt.getMinutes())}`; }
 function randNum() { const b = new Uint32Array(1); crypto.getRandomValues(b); return (b[0] % 999) + 1; }
-function methodLabel(m: string) { return m === 'time' ? '时间起卦' : m === 'report' ? '报数起卦' : '数字起卦'; }
+function methodLabel(m: string) { return m === 'time' ? '时间起卦' : m === 'report' ? '报数起卦' : m === 'share' ? '分享回看' : '数字起卦'; }
 
 function goBack(v: ViewName) {
   if (v === 'faceQuiz' || v === 'faceResult' || v === 'faceIntro') { go('home'); return; }
@@ -82,6 +90,9 @@ export default function App() {
   const { gateOpen, gateDenied, acceptGate, denyGate, backFromDeny, openGate } = useUI();
 
   useEffect(() => {
+    // 分享二维码深链（#hex=卦序.动爻）是「回看别人分享的卦」，不是「卜卦」：不先弹 18 岁提示；
+    // 只有用户点「我也起一卦」进入起卦流程时才校验年龄（见 enterCastGate）。
+    if (parseShareHash(window.location.hash)) return;
     let acked = false;
     try { acked = sessionStorage.getItem('wenxiang.ageAck') === '1'; } catch { /* ignore */ }
     if (!acked && !ageAck) openGate();
@@ -100,7 +111,7 @@ export default function App() {
       const c = castByHexNo(hit.no, hit.moving);
       if (!c) return;
       const st = useStore.getState();
-      st.setCastResult(c); st.setSavedCast(false); st.setMatter(''); st.setView('hexResult');
+      st.setCastResult(c); st.setShared(true); st.setSavedCast(false); st.setMatter(''); st.setView('hexResult');
       try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch { /* ignore */ }
     };
     apply();
@@ -319,10 +330,10 @@ function SharePanel() {
         {fail ? <div className="sharewait">当前浏览器无法生成分享图，可直接使用下方文字分享。</div> : null}
       </div>
       <div className="btnrow">
-        <button type="button" className="btn primary" ref={saveRef} disabled={!imgUrl} onClick={onDownload}>保存分享图</button>
-        {canNative ? <button type="button" className="btn ghost" onClick={onNative}>分享到微信等…</button> : null}
+        <button type="button" className="btn primary" ref={saveRef} disabled={!imgUrl} onClick={onDownload} aria-label="保存分享图（仅本机生成）">保存</button>
+        {canNative ? <button type="button" className="btn ghost" onClick={onNative} aria-label="分享图片到微信等应用">分享</button> : null}
+        <button type="button" className="btn ghost" onClick={closeModal}>关闭</button>
       </div>
-      <div className="btnrow"><button type="button" className="btn ghost" onClick={closeModal}>关闭</button></div>
       <p className="tiny muted" style={{ textAlign: 'center', marginTop: 10 }}>{SHARE_DISCLAIMER}{canNative ? ' · 也可直接分享图片到微信、相册等' : ' · 在微信里打开时，长按上方图片即可发送给朋友或保存'}</p>
     </>
   );
@@ -408,7 +419,7 @@ function VHome() {
           <div className="edesc">15 道自述式题目，引导你观察三停、五官与神态，并附上中性的生活化建议。</div>
           <div className="arrow" aria-hidden="true"><span dangerouslySetInnerHTML={{ __html: IC.arrow }} /></div>
         </button>
-        <button type="button" className="entry hex" onClick={() => go('castGate')}>
+        <button type="button" className="entry hex" onClick={() => enterCastGate()}>
           <span className="stamp" aria-hidden="true">易</span>
           <div className="num">其二 · 问事</div>
           <div className="etitle">起卦推演</div>
@@ -539,7 +550,7 @@ function VFaceResult() {
       <div className="disclaimerline">本页基于你的自述按规则模板整理，仅作传统文化学习与自我观察参考，不构成医疗、心理或任何决策建议；不对你的外貌、人格与价值作评价。</div>
       <div className="btnrow" style={{ marginTop: 18 }}>
         <button type="button" className="btn ghost" onClick={saveFace}>记入我的记录</button>
-        <button type="button" className="btn primary" onClick={() => go('castGate')}>起一卦对照</button>
+        <button type="button" className="btn primary" onClick={() => enterCastGate()}>起一卦对照</button>
       </div>
     </>
   );
@@ -769,6 +780,7 @@ function drawHex(lines: number[], moving: number | null, big = false) {
 function VHexResult() {
   const cast = useStore((s) => s.cast);
   const savedCast = useStore((s) => s.savedCast);
+  const shared = useStore((s) => s.shared);
   const { addCastRecord, setSavedCast } = useStore.getState();
   useReadingLib();
   useEffect(() => { ensureReadingLib(); }, []);
@@ -796,7 +808,7 @@ function VHexResult() {
         <div className="rel">{c.tiYong.rel}<small>体 {c.tiYong.tiName}{c.tiYong.tiWx} · 用 {c.tiYong.yongName}{c.tiYong.yongWx}</small></div>
         <div className="onedesc">{rd.p0}</div>
         <div className="reltags"><span className="reltag">{REL_TAG[c.tiYong.rel] || '关系标签'}</span></div>
-        <div className="chips"><span className="chip">动爻 · {yaoName}</span><span className="chip">问事 · {c.topic || '工作'}</span>{c.matter ? <span className="chip">所问 · {c.matter}</span> : null}</div>
+        <div className="chips"><span className="chip">动爻 · {yaoName}</span>{shared ? <span className="chip">分享回看 · 未含所问之事</span> : <span className="chip">问事 · {c.topic || '工作'}</span>}{c.matter ? <span className="chip">所问 · {c.matter}</span> : null}</div>
         <div className="rope" /><div className="rope2" />
       </div>
       {c.matter ? <div className="card" style={{ padding: '11px 14px', marginTop: 12 }}><span className="tiny muted">你起卦前写下的所问之事 · </span><b style={{ fontFamily: 'var(--serif)', fontSize: 15 }}>{c.matter}</b></div> : null}
@@ -827,16 +839,21 @@ function VHexResult() {
         </details>
       </div>
       <div className="disclaimerline">本页为传统文化规则推演与原文引用，仅供学习与自我复盘参考，不构成预测、医疗、投资、法律或心理建议，不构成任何准确率承诺。请勿作为重要决策的唯一依据。</div>
+      {shared ? <div className="notebox">这一卦来自分享卡：所问之事与话题没有随分享传递。想按自己的事问一卦，点下方「我也起一卦」。</div> : null}
       <div className="btnrow" style={{ marginTop: 18 }}>
         <button type="button" className="btn ghost" onClick={saveCast}>记入我的记录</button>
-        <button type="button" className="btn primary" onClick={() => go('castGate')}>再起一卦</button>
+        <button type="button" className="btn primary" onClick={() => enterCastGate()}>{shared ? '我也起一卦' : '再起一卦'}</button>
       </div>
-      <div className="btnrow" style={{ marginTop: 10 }}>
-        <button type="button" className="btn soft" onClick={() => openModal({ kind: 'share' })} aria-label="生成分享卡（仅本机，不含所问之事）">
-          <span style={{ width: 18, height: 18, display: 'inline-block' }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: IC.share }} />生成分享卡
-        </button>
-      </div>
-      <p className="tiny muted" style={{ textAlign: 'center', marginTop: 8 }}>分享卡在本机生成：只含卦象、二维码（仅卦序与动爻）、一句中性提示与免责声明；不含所问之事，不上传，卡面不出现站点地址。在微信里长按图片即可转发给好友。</p>
+      {shared ? null : (
+        <>
+          <div className="btnrow" style={{ marginTop: 10 }}>
+            <button type="button" className="btn soft" onClick={() => openModal({ kind: 'share' })} aria-label="生成分享卡（仅本机，不含所问之事）">
+              <span style={{ width: 18, height: 18, display: 'inline-block' }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: IC.share }} />生成分享卡
+            </button>
+          </div>
+          <p className="tiny muted" style={{ textAlign: 'center', marginTop: 8 }}>分享卡在本机生成：只含卦象、二维码（仅卦序与动爻）、一句中性提示与免责声明；不含所问之事，不上传，卡面不出现站点地址。在微信里长按图片即可转发给好友。</p>
+        </>
+      )}
     </>
   );
 }

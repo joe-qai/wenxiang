@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { countDue, useStore, type RecordItem } from '../state/store';
+import { castByNumbers } from '../engine/meihua';
 
 const rec = (id: string, due: number | null, feedback?: string | null): RecordItem => ({
   id,
@@ -91,6 +92,21 @@ describe('记录与回看状态', () => {
     expect(useStore.getState().quiz.idx).toBe(1);
   });
 
+  it('shared 标记：深链打开置 true；重新起卦（setCastResult）或 resetAll 后清为 false', () => {
+    const c = castByNumbers(2, 7, 'number');
+    useStore.getState().setCastResult(c);
+    useStore.getState().setShared(true);
+    expect(useStore.getState().shared).toBe(true);
+    useStore.getState().setShared(false);
+    expect(useStore.getState().shared).toBe(false);
+    useStore.getState().setShared(true);
+    useStore.getState().setCastResult(c);
+    expect(useStore.getState().shared).toBe(false);
+    useStore.getState().setShared(true);
+    useStore.getState().resetAll();
+    expect(useStore.getState().shared).toBe(false);
+  });
+
   it('matter / castGateAck / cast.result 不会进入持久化层（partialize 裁剪）', () => {
     // 走真实 zustand persist 的 storage 写入路径：Node 下 setup.ts 注入了 MemoryStorage 到 globalThis.localStorage
     // zustand persist 包一层：{ state: ..., version: ... }
@@ -100,6 +116,7 @@ describe('记录与回看状态', () => {
     s.setTopic('感情');
     s.setCastNum(0, 12);
     s.setCastGateAck(true);
+    s.setShared(true);
     const raw = localStorage.getItem('wenxiang.v2');
     expect(raw).toBeTruthy();
     const envelope = JSON.parse(String(raw));
@@ -107,6 +124,8 @@ describe('记录与回看状态', () => {
     // 起卦草稿整体不再持久化（所问 / 话题 / 输入 / 诚心确认 / 结果 都不落盘）
     expect(parsed.cast).toBeUndefined();
     expect(parsed.castGateAck).toBeUndefined();
+    expect(parsed.shared).toBeUndefined();
+    expect(parsed.ageAck).toBeUndefined();
     expect(JSON.stringify(parsed)).not.toContain('我要问的事');
     // 业务字段仍在
     expect(Array.isArray(parsed.records)).toBe(true);
