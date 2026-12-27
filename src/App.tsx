@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { useStore, countDue, type RecordItem } from './state/store';
 import { useUI, toast, openModal } from './state/ui';
-import { castByTime, castByNumbers, TRI, ENGINE_VERSION } from './engine/meihua';
+import { castByTime, castByNumbers, castByHexNo, TRI, ENGINE_VERSION } from './engine/meihua';
 import { buildReading, REL_TAG, TOPICS } from './data/reading';
 import { loadReadingLib, getReadingLib } from './data/reading-lib';
 import { SOURCES, SOURCE_LIST } from './data/sources';
@@ -11,8 +11,8 @@ import { yaoText, yaoTitle, YAO_SOURCE } from './data/yao';
 import { IC } from './ui/icons';
 import { APP_VERSION } from './version';
 import {
-  shareCardDataFromCast, buildShareText, shareCardFilename, drawShareCard, SHARE_URL,
-  SHARE_DISCLAIMER, SHARE_CARD_W, SHARE_CARD_H, type ShareCardData,
+  shareCardDataFromCast, buildShareText, shareCardFilename, drawShareCard,
+  parseShareHash, SHARE_DISCLAIMER, SHARE_CARD_W, SHARE_CARD_H, type ShareCardData,
 } from './share/shareCard';
 
 type ViewName = ReturnType<typeof useStore.getState>['view'];
@@ -91,6 +91,22 @@ export default function App() {
   useEffect(() => {
     if (ageAck) { try { sessionStorage.setItem('wenxiang.ageAck', '1'); } catch { /* ignore */ } }
   }, [ageAck]);
+
+  // 分享二维码深链：#hex=卦序.动爻 → 还原同一卦（只含卦序与动爻，不含所问之事），打开即进入结果页。
+  useEffect(() => {
+    const apply = () => {
+      const hit = parseShareHash(window.location.hash);
+      if (!hit) return;
+      const c = castByHexNo(hit.no, hit.moving);
+      if (!c) return;
+      const st = useStore.getState();
+      st.setCastResult(c); st.setSavedCast(false); st.setMatter(''); st.setView('hexResult');
+      try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch { /* ignore */ }
+    };
+    apply();
+    window.addEventListener('hashchange', apply);
+    return () => window.removeEventListener('hashchange', apply);
+  }, []);
 
   useEffect(() => {
     document.title = view === 'home' ? '问象 Wenxiang · 传统文化学习与自我复盘' : `${TITLES[view]} · 问象`;
@@ -279,8 +295,11 @@ function SharePanel() {
     if (!imgUrl || !data) return;
     try {
       const file = dataUrlToFile(imgUrl, shareCardFilename(data));
-      const payload: ShareData = { title: '问象 · 卦象分享', text: buildShareText(data), url: SHARE_URL, files: [file] };
+      // 只分享图片文件 + 文案：不带 url 字段，也不把站点地址以明文放进分享内容（入口只在图片二维码里）。
+      const payload: ShareData = { title: '问象 · 卦象分享', text: buildShareText(data), files: [file] };
       if (typeof navigator.canShare === 'function' && !navigator.canShare(payload)) { delete payload.files; }
+      // 注意：navigator.share 必须在用户激活（点击）的同步栈内调用；前面不能有 await，
+      // 否则浏览器会以 NotAllowedError 拒绝（已实测）。这里直接发起，不再前置异步步骤。
       await navigator.share(payload);
     } catch (e) {
       const err = e as { name?: string };
@@ -293,18 +312,18 @@ function SharePanel() {
   return (
     <>
       <h3 id="modal-title">分享这一卦</h3>
-      <p className="msub" id="modal-desc">分享图只含卦象、一句中性提示与免责声明；<b>不含</b>你写下的所问之事与个人记录。图片在本机生成，不上传、不生成短链。</p>
+      <p className="msub" id="modal-desc">分享图只含卦象、一句中性提示、二维码与免责声明；<b>不含</b>你写下的所问之事与个人记录，卡面也不出现站点地址。图片在本机生成，不上传、不生成短链。</p>
       <div className="shareprev">
-        {imgUrl ? <img src={imgUrl} alt={`分享卡预览：${data?.benName || ''} 第 ${data?.no || ''} 卦，${data?.rel || ''}`} /> : null}
+        {imgUrl ? <img src={imgUrl} alt={`分享卡预览：${data?.benName || ''} 第 ${data?.no || ''} 卦，${data?.rel || ''}，右下角有回看二维码`} /> : null}
         {!imgUrl && !fail ? <div className="sharewait">正在本机生成分享卡…</div> : null}
         {fail ? <div className="sharewait">当前浏览器无法生成分享图，可直接使用下方文字分享。</div> : null}
       </div>
       <div className="btnrow">
         <button type="button" className="btn primary" ref={saveRef} disabled={!imgUrl} onClick={onDownload}>保存分享图</button>
-        {canNative ? <button type="button" className="btn ghost" onClick={onNative}>系统分享…</button> : null}
+        {canNative ? <button type="button" className="btn ghost" onClick={onNative}>分享到微信等…</button> : null}
       </div>
       <div className="btnrow"><button type="button" className="btn ghost" onClick={closeModal}>关闭</button></div>
-      <p className="tiny muted" style={{ textAlign: 'center', marginTop: 10 }}>{SHARE_DISCLAIMER} · 长按预览图也可保存</p>
+      <p className="tiny muted" style={{ textAlign: 'center', marginTop: 10 }}>{SHARE_DISCLAIMER}{canNative ? ' · 也可直接分享图片到微信、相册等' : ' · 在微信里打开时，长按上方图片即可发送给朋友或保存'}</p>
     </>
   );
 }
@@ -817,7 +836,7 @@ function VHexResult() {
           <span style={{ width: 18, height: 18, display: 'inline-block' }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: IC.share }} />生成分享卡
         </button>
       </div>
-      <p className="tiny muted" style={{ textAlign: 'center', marginTop: 8 }}>分享卡在本机生成：只含卦名、一句中性提示与免责声明，不含所问之事，不上传。</p>
+      <p className="tiny muted" style={{ textAlign: 'center', marginTop: 8 }}>分享卡在本机生成：只含卦象、二维码（仅卦序与动爻）、一句中性提示与免责声明；不含所问之事，不上传，卡面不出现站点地址。在微信里长按图片即可转发给好友。</p>
     </>
   );
 }
@@ -944,7 +963,7 @@ function VAbout() {
       </div>
       <div className="aboutsec">
         <h3>无障碍与分享</h3>
-        <ul><li>全站可用键盘操作：按钮与记录项可 Tab 聚焦，弹层可用 Esc 关闭并把焦点归还给触发处；</li><li>系统开启「减少动态效果」时，页面动效会自动关闭；</li><li>分享卡在你的设备上生成，只含卦名、一句中性提示与免责声明，不含所问之事，不上传、不生成短链。</li></ul>
+        <ul><li>全站可用键盘操作：按钮与记录项可 Tab 聚焦，弹层可用 Esc 关闭并把焦点归还给触发处；</li><li>系统开启「减少动态效果」时，页面动效会自动关闭；</li><li>分享卡在你的设备上生成，只含卦象、二维码（仅卦序与动爻）、一句中性提示与免责声明，不含所问之事，不上传、不生成短链；卡面与分享文案不出现站点地址，扫二维码即可回看同一卦。</li></ul>
       </div>
       <div className="aboutsec">
         <h3>数据说明</h3>

@@ -81,11 +81,13 @@ const GIST: Record<number, string> = {
 /* 64 卦索引：key = 上卦名+下卦名 */
 const HEX: Record<string, HexFull> = {};
 const HEX_BY_LINES: Record<string, HexFull> = {};
+const HEX_BY_NO: Record<number, HexFull> = {};
 HEX_SRC.forEach(([k,no,name,ci])=>{
   const upper = TRI_BY_NAME[k[0]], lower = TRI_BY_NAME[k[1]];
   const lines = TRI[lower].lines.concat(TRI[upper].lines);
   HEX[k] = {no, name, upper, lower, lines, guaCi: ci, gist: GIST[no]};
   HEX_BY_LINES[lines.join('')] = HEX[k];
+  HEX_BY_NO[no] = HEX[k];
 });
 
 /* ===== 确定性梅花易数引擎 ===== */
@@ -195,6 +197,20 @@ export function castByNumbers(a: number, b: number, method: string): CastResult 
     `上卦数 ${a} ÷ 8 余 ${upperN} → ${TRI[upperN].n}${TRI[upperN].nat}`,
     `下卦数 ${b} ÷ 8 余 ${lowerN} → ${TRI[lowerN].n}${TRI[lowerN].nat}`,
     `动爻 =（${a} + ${b}）÷ 6 余 ${moving} → 第 ${moving} 爻`,
+    `本卦 ${cast.ben.name} → 互卦 ${cast.hu.name} → 变卦 ${cast.bian.name}；体 ${cast.tiYong.tiName}${cast.tiYong.tiWx}，用 ${cast.tiYong.yongName}${cast.tiYong.yongWx}，${cast.tiYong.rel}`
+  ];
+  return cast;
+}
+
+/** 由「第几卦 + 动爻」还原一次起卦结果（分享二维码深链回看用）。
+ *  只依赖卦序与动爻，不含所问之事、话题与起卦输入；互卦、变卦、体用按同一套规则重算。 */
+export function castByHexNo(no: number, moving: number): CastResult | null {
+  const ben = HEX_BY_NO[no];
+  if (!ben || !Number.isInteger(moving) || moving < 1 || moving > 6) return null;
+  const cast = buildCast(ben.lines, moving, { method: 'share' });
+  cast.topic = '其它';
+  cast.trace = [
+    `由分享二维码还原：本卦 ${cast.ben.name}（第 ${cast.ben.no} 卦），动第 ${moving} 爻；不含所问之事`,
     `本卦 ${cast.ben.name} → 互卦 ${cast.hu.name} → 变卦 ${cast.bian.name}；体 ${cast.tiYong.tiName}${cast.tiYong.tiWx}，用 ${cast.tiYong.yongName}${cast.tiYong.yongWx}，${cast.tiYong.rel}`
   ];
   return cast;

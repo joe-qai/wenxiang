@@ -1,21 +1,24 @@
 // 卦象分享卡（E5 / P1-B）：纯本地 Canvas 绘制，不上传、不生成短链。
 // 规格（启动包 E5）：卦名 + 一句中性提示 + 「问象」标识 + 一句「仅供传统文化学习」。
-// 隐私：卡片只包含卦象与通用提示，**不包含**用户写下的所问之事（matter）、话题与个人记录。
+// 隐私：卡片只包含卦象与通用提示，**不包含**用户写下的所问之事（matter）、话题与个人记录；
+//       站点入口以二维码承载（只含卦序与动爻，不含任何个人信息），卡面与分享文案均不出现站点地址明文。
+import qrcode from 'qrcode-generator';
 import type { CastResult } from '../engine/meihua';
 import { TRI } from '../engine/meihua';
 import { buildReading, REL_TAG, type Reading } from '../data/reading';
 
 export const SHARE_CARD_W = 900;
 export const SHARE_CARD_H = 1200;
-export const SHARE_URL = 'https://joe-qai.github.io/wenxiang/';
+/** 站点地址只用于「编码进二维码」，不再以明文出现在卡面、分享文案或系统分享的 url 字段。 */
+export const SHARE_SITE_URL = 'https://joe-qai.github.io/wenxiang/';
 export const SHARE_DISCLAIMER = '仅供传统文化学习与自我复盘参考';
 export const SHARE_DISCLAIMER_2 = '不构成任何建议 · 图片不含所问之事与个人记录';
-export const SHARE_BRAND_LINE = '问象 Wenxiang · joe-qai.github.io/wenxiang';
+export const SHARE_BRAND = '问象 Wenxiang';
 
 const SERIF = '"Noto Serif SC","Songti SC","STSong","SimSun",serif';
 const SANS = '"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif';
 
-const METHOD_LABEL: Record<string, string> = { time: '时间起卦', report: '报数起卦', number: '数字起卦' };
+const METHOD_LABEL: Record<string, string> = { time: '时间起卦', report: '报数起卦', number: '数字起卦', share: '扫码回看' };
 
 export interface ShareCardData {
   no: number;
@@ -47,9 +50,23 @@ export function shareCardDataFromCast(c: CastResult, reading?: Reading): ShareCa
   };
 }
 
-/** 分享文案（文本版，用于 navigator.share 的 text 字段）。 */
+/** 分享二维码承载的深链：只含卦序与动爻（无个人信息、无日期、无话题），扫开即回看同一卦。 */
+export function shareDeepLink(d: Pick<ShareCardData, 'no' | 'moving'>): string {
+  return `${SHARE_SITE_URL}#hex=${d.no}.${d.moving}`;
+}
+
+/** 从 hash 解析分享深链（供应用路由与测试共用）；非法返回 null。 */
+export function parseShareHash(hash: string): { no: number; moving: number } | null {
+  const m = /^#?hex=(\d{1,2})\.([1-6])$/.exec(hash || '');
+  if (!m) return null;
+  const no = Number(m[1]), moving = Number(m[2]);
+  if (!Number.isInteger(no) || no < 1 || no > 64) return null;
+  return { no, moving };
+}
+
+/** 分享文案（文本版，用于 navigator.share 的 text 字段）；含二维码提示，不含站点地址明文。 */
 export function buildShareText(d: ShareCardData): string {
-  return `问象 · 梅花易数｜${d.benName}（第 ${d.no} 卦，动第 ${d.moving} 爻）· 体用关系：${d.rel}（${d.relTag}）。${d.gist} ${SHARE_DISCLAIMER}，不构成任何建议。${SHARE_URL}`;
+  return `问象 · 梅花易数｜${d.benName}（第 ${d.no} 卦，动第 ${d.moving} 爻）· 体用关系：${d.rel}（${d.relTag}）。${d.gist} ${SHARE_DISCLAIMER}，不构成任何建议。长按或扫码图片右下角二维码可回看同一卦。`;
 }
 
 export function shareCardFilename(d: ShareCardData): string {
@@ -117,6 +134,30 @@ export function wrapLines(ctx: Ctx2D, text: string, maxWidth: number): string[] 
   }
   if (cur) lines.push(cur);
   return lines;
+}
+
+/** 生成二维码点阵（本地编码，不联网）。 */
+function qrOf(text: string): { n: number; dark: (r: number, c: number) => boolean } {
+  const qr = qrcode(0, 'M');
+  qr.addData(text, 'Byte');
+  qr.make();
+  return { n: qr.getModuleCount(), dark: (r, c) => qr.isDark(r, c) };
+}
+
+/** 在 (x,y) 处绘制 size×size 的二维码（白底 + 墨色模块，含静区）；返回左缘 x。 */
+function drawQr(ctx: Ctx2D, x: number, y: number, size: number, text: string): void {
+  const qr = qrOf(text);
+  ctx.fillStyle = '#FFFFFF';
+  rr(ctx, x, y, size, size, 10);
+  ctx.fill();
+  const pad = Math.round(size * 0.075);
+  const cell = (size - pad * 2) / qr.n;
+  ctx.fillStyle = C.ink;
+  for (let r = 0; r < qr.n; r++) {
+    for (let c = 0; c < qr.n; c++) {
+      if (qr.dark(r, c)) ctx.fillRect(x + pad + c * cell, y + pad + r * cell, cell + 0.35, cell + 0.35);
+    }
+  }
 }
 
 /** 在给定 2D 上下文上绘制 900×1200 的分享卡。 */
@@ -253,16 +294,26 @@ export function drawShareCard(ctx: Ctx2D, d: ShareCardData): void {
   ctx.lineTo(W - 72, 1024);
   ctx.stroke();
 
-  // 免责声明（E5 要求：仅供传统文化学习）
-  ctx.fillStyle = C.muted;
-  ctx.font = `500 27px ${SANS}`;
-  ctx.fillText(SHARE_DISCLAIMER, CX, 1074);
-  ctx.fillStyle = '#8A8474';
-  ctx.font = `400 23px ${SANS}`;
-  ctx.fillText(SHARE_DISCLAIMER_2, CX, 1114);
+  // 二维码（左下）：只编码「站点 + #hex=卦序.动爻」，不含所问之事；卡面不出现站点地址明文
+  // 128px 底 + 右侧留白后，实心码块约 112px（静区 9px）：兼顾观感与微信长按/截图识别的成功率。
+  const qrSize = 128, qrX = 76, qrY = 1040;
+  drawQr(ctx, qrX, qrY, qrSize, shareDeepLink(d));
 
-  // 品牌与站点地址
+  // 二维码右侧：扫码说明 + 免责声明 + 品牌（不写站点地址）
+  ctx.textAlign = 'left';
+  ctx.fillStyle = C.ink;
+  ctx.font = `600 27px ${SANS}`;
+  ctx.fillText('扫码回看同一卦', qrX + qrSize + 22, qrY + 32);
+  ctx.fillStyle = C.muted;
+  ctx.font = `400 21px ${SANS}`;
+  ctx.fillText('打开后可看互卦、变卦与动爻原文', qrX + qrSize + 22, qrY + 64);
+  ctx.fillStyle = '#8A8474';
+  ctx.font = `400 20px ${SANS}`;
+  ctx.fillText('仅供传统文化学习 · 不含所问之事', qrX + qrSize + 22, qrY + 102);
+
+  // 底部署名（仅品牌，不出现站点地址）
+  ctx.textAlign = 'right';
   ctx.fillStyle = C.cinnabar;
   ctx.font = `600 25px ${SANS}`;
-  ctx.fillText(SHARE_BRAND_LINE, CX, 1160);
+  ctx.fillText(SHARE_BRAND, W - 72, 1172);
 }

@@ -6,8 +6,8 @@
 
 - 线上地址（GitHub Pages）：<https://joe-qai.github.io/wenxiang/>
 - 技术栈：Vite 5 + React 18 + TypeScript + Zustand + vite-plugin-pwa（纯静态 SPA + PWA）
-- 当前版本：v0.3.0（应用 `0.3.0`；引擎 `0.2.0` 算法口径未变）
-- 测试：`npm test`（Vitest，8 个文件 56 项：梅花易数规则/报数/体用/时间起卦/六类文案/面相跳过/记录与回看/黄金样本/公版爻辞与断语库/解码库按需加载/分享卡数据）；数据校验 `npm run verify`（`verify-yao-ci.mjs` + `check-sources.mjs` 来源引用闭包）；CI 见 `.github/workflows/ci.yml`
+- 当前版本：v0.3.1（应用 `0.3.1`；引擎 `0.2.0` 算法口径未变）
+- 测试：`npm test`（Vitest，8 个文件 59 项：梅花易数规则/报数/体用/时间起卦/六类文案/面相跳过/记录与回看/黄金样本/公版爻辞与断语库/解码库按需加载/分享卡数据与二维码深链）；数据校验 `npm run verify`（`verify-yao-ci.mjs` + `check-sources.mjs` 来源引用闭包）；CI 见 `.github/workflows/ci.yml`
 
 ## 定位与边界
 
@@ -16,6 +16,13 @@
 - 「起卦之前」设“三不占”必经页：**无事不起卦、不信不起卦、心不诚不起卦**；须写下所问之事并勾选诚心确认后才能选择起卦方式，所问之事会带入起卦页、结果页与记录详情。
 - 首屏年龄提示面向 18 岁以上成年人；拒绝后可在本页内“返回，重新选择”，无需刷新。
 - v1 明确**不包含**风水、解梦、紫微斗数、中医望诊；后续版本再评估。
+
+## v0.3.1 改了什么（分享卡）
+
+- **分享卡片**：去掉卡面上的站点地址明文；站点入口改为**右下角二维码**（本地用 `qrcode-generator` 编码，不联网）。
+- **二维码内容**：`https://joe-qai.github.io/wenxiang/#hex=卦序.动爻` —— 只有卦序与动爻，没有所问之事、话题、日期或任何个人信息；扫开/打开该链接会直接还原同一卦（本卦、互卦、变卦、体用与动爻全部按同一规则重算）。
+- **分享文案与系统分享**：`navigator.share` 的载荷只带 PNG 文件 + 文案，**不再带 `url` 字段**，文案也不含站点地址；按钮文案改为「分享到微信等…」（仅浏览器支持 Web Share 时显示）。
+- **直接分享到微信**：安卓 Chrome / 移动端浏览器支持 Web Share 时，点「分享到微信等…」→ 系统分享面板 → 微信，图片与文字一起发；不支持时（桌面浏览器、部分内置浏览器）保存 PNG，在微信里长按图片即可转发给朋友或保存。
 
 ## 本轮（v0.3.0）做了什么
 
@@ -66,7 +73,7 @@ src/
   data/yao.ts        # 爻辞访问层（yaoAt / yaoTitle / yaoText / yaoCiOf）
   data/reading-library.json  # 断语库 1920 条（按需动态加载）
   data/sources.ts    # 来源登记表（sourceId 唯一登记处）
-  share/shareCard.ts # E5 分享卡：纯本地 Canvas 绘制 + 分享文案
+  share/shareCard.ts # E5 分享卡：纯本地 Canvas 绘制（含二维码深链）+ 分享文案
   version.ts         # 应用版本常量
 scripts/
   fetch-zhouyi.mjs   # 维基文库拉取 + 清理 + 繁转简 → yao-ci.json
