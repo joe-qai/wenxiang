@@ -2,7 +2,22 @@
 
 本项目遵循「日期 + 语义化版本」记录；日期均为北京时间。
 
-## v0.5.1 — 2026-12-27
+## v0.5.2 — 2026-12-27
+
+主题：**「起卦之前」改为按视口自适应：三不占改为三等栏左右平铺铺满，整页纵向分布；不再单独压缩页面/字号（取代 v0.5.1 的紧凑压缩做法），主按钮仍在首屏完整可见。**
+
+### 变更
+- **起卦之前页重构**（`src/App.tsx` `VCastGate`）：根容器 `.gatepage`（`display:flex; flex-direction:column; justify-content:space-between`），页头 `.gatehead`（`h1 起卦之前` 恢复 30px + 单行副标题）、三不占 `.gate-tiles`（`role="group" aria-label="三不占"`，3 个 `.gate-tile` 三等栏横向平铺：一 无事不起卦 / 先写下真正想问的事；二 不信不起卦 / 不信这套规则就别勉强；三 心不诚不起卦 / 只是好奇试探，改日再来）、`.gate-form`（`label.gate-label htmlFor="matterInput"` + `#matterInput` + `#matterHint` + `.opt.gate-ack` 复选项「想清楚了，诚心起这一卦，不预设答案。」）、`.gate-actions`（`#gateBtn` 主按钮「三不占已确认，选择起卦方式」+ `.gate-foot` 文字链接「暂不起卦，回首页」）、页脚 `disclaimerline gate-disc`「三不占为传统规约提醒；本工具不提供预测或化解服务。」。
+- **样式**（`src/styles/app.css`）：`.gate-tiles` 用 `grid-template-columns:repeat(3,minmax(0,1fr))` 左右平铺铺满；`.gate-tile` 竖排（序号圈 + 标题 + 短注居中，标题与短注用 `clamp()` 随视口微调，不再整页统一缩小字号）；`.opt.gate-ack` 用 `clamp(12.5px,3.8vw,14px)`；`@media (max-height:600px)` 仅收紧间距与极小屏（≤600 高）字号，保证 320×568 一屏；删除 v0.5.1 的 `.gatecard.compact` / `.gate-row` 等压缩规则。
+- **逻辑不变**：2 字校验、`filterContent(matter,'input')` 拦截/中性改写、`go('castPick')`；无障碍关联（`aria-required`、`aria-describedby`、`role="checkbox"`、`aria-checked`）全部保留。
+- 入口体积 `index-*.js` 211.41 KB / gzip 74.74 KB；CSS 34.49 KB / gzip 7.64 KB；引擎口径不变（`0.2.0`）。
+
+### 验证
+- 无头 Chrome 实测（`scripts/tmp/measure-gate.mjs`，本地与线上）：`main` 溢出高度均 **0**、主按钮完整可见——430×860：按钮 639–689px；390×844：627–677px；375×667：494–544px；360×640：473–523px；320×568：417–467px。截图确认三栏平铺左右铺满、文案居中。
+- Vitest：**16 个文件 189 项**通过（`p0-build.test.ts` 的起卦之前守卫改为 v0.5.2 断言：`.gatepage`、`gate-tiles`、3 个 `gate-tile`、`h1 30px`、三等栏 grid、`justify-content:space-between`、不含 `.gatecard.compact` 与 `.gate-row`）；`npm run verify` 通过；`npm run build` 成功。
+- CDP 回归：v0.5.0 35/35、v0.3.9 28/28、v0.3.6 19/19、v0.3.8 10/10 全过。
+
+## v0.5.1 — 2026-12-27（已被 v0.5.2 取代）
 
 主题：**「起卦之前」一屏显示：精简三不占确认内容，主按钮「三不占已确认，选择起卦方式」在常见手机首屏内完整可见（无需滚动）。**
 

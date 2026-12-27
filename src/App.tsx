@@ -391,30 +391,35 @@ function VCastGate() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <>
+    <div className="gatepage">
       <div className="pagehead gatehead">
         <h1>起卦之前</h1>
         <p className="sub">先确认三不占，再写下这一次要问的事（不会缓存）。</p>
       </div>
-      <div className="card gatecard compact" role="group" aria-label="三不占">
-        <div className="gate-row"><span className="gi-no" aria-hidden="true">一</span><b>无事不起卦</b><span>先写下真正想问的那件事</span></div>
-        <div className="gate-row"><span className="gi-no" aria-hidden="true">二</span><b>不信不起卦</b><span>不信这套规则就别勉强</span></div>
-        <div className="gate-row"><span className="gi-no" aria-hidden="true">三</span><b>心不诚不起卦</b><span>只是好奇试探，请改日再来</span></div>
+      {/* 三不占：左右三栏等宽平铺铺满整行（不压缩字号），随视口自适应 */}
+      <div className="gate-tiles" role="group" aria-label="三不占">
+        <div className="gate-tile"><span className="gi-no" aria-hidden="true">一</span><b>无事不起卦</b><span>先写下真正想问的事</span></div>
+        <div className="gate-tile"><span className="gi-no" aria-hidden="true">二</span><b>不信不起卦</b><span>不信这套规则就别勉强</span></div>
+        <div className="gate-tile"><span className="gi-no" aria-hidden="true">三</span><b>心不诚不起卦</b><span>只是好奇试探，改日再来</span></div>
       </div>
-      <label className="sectlabel gate-label" htmlFor="matterInput"><span>我想问的事（一句话，仅存本机）</span><span className="tiny">必填 · 每次重填</span></label>
-      <div className="field"><input id="matterInput" className="matter" type="text" maxLength={60} placeholder="例如：这次要不要换工作？" value={matter} onChange={(e) => setMatter(e.target.value)} aria-required="true" aria-describedby="matterHint" /></div>
-      <p className="tiny muted gate-hint" id="matterHint">{matter.trim().length >= 2 ? '已记下这一次要问的事，起卦后不可改。' : '至少 2 个字；每次起卦都会清空重来。'}</p>
-      <button type="button" role="checkbox" aria-checked={ack} className={`opt gate-ack ${ack ? 'on' : ''}`} onClick={() => setCastGateAck(!ack)}><span className="dot" aria-hidden="true" /><span>想清楚所问的事，诚心起这一卦，不预设答案。</span></button>
-      <div className="cta gate-cta"><button type="button" className="btn primary" id="gateBtn" disabled={!ok} onClick={() => {
-        if (!ok) { toast('请先写下所问之事，并勾选诚心确认'); return; }
-        const check = filterContent(matter, 'input');
-        if (check.blocked) { toast(NEUTRAL_FALLBACK); return; }
-        if (check.rewritten) { setMatter(check.text); toast('已把表述调整为中性说法'); }
-        go('castPick');
-      }}>三不占已确认，选择起卦方式</button></div>
-      <div className="gate-foot"><button type="button" className="linkbtn" onClick={() => go('home')}>暂不起卦，回首页</button></div>
+      <div className="gate-form">
+        <label className="sectlabel gate-label" htmlFor="matterInput"><span>我想问的事（一句话，仅存本机）</span><span className="tiny">必填 · 每次重填</span></label>
+        <div className="field"><input id="matterInput" className="matter" type="text" maxLength={60} placeholder="例如：这次要不要换工作？" value={matter} onChange={(e) => setMatter(e.target.value)} aria-required="true" aria-describedby="matterHint" /></div>
+        <p className="tiny muted gate-hint" id="matterHint">{matter.trim().length >= 2 ? '已记下这一次要问的事，起卦后不可改。' : '至少 2 个字；每次起卦都会清空重来。'}</p>
+        <button type="button" role="checkbox" aria-checked={ack} className={`opt gate-ack ${ack ? 'on' : ''}`} onClick={() => setCastGateAck(!ack)}><span className="dot" aria-hidden="true" /><span>想清楚了，诚心起这一卦，不预设答案。</span></button>
+      </div>
+      <div className="gate-actions">
+        <div className="cta gate-cta"><button type="button" className="btn primary" id="gateBtn" disabled={!ok} onClick={() => {
+          if (!ok) { toast('请先写下所问之事，并勾选诚心确认'); return; }
+          const check = filterContent(matter, 'input');
+          if (check.blocked) { toast(NEUTRAL_FALLBACK); return; }
+          if (check.rewritten) { setMatter(check.text); toast('已把表述调整为中性说法'); }
+          go('castPick');
+        }}>三不占已确认，选择起卦方式</button></div>
+        <div className="gate-foot"><button type="button" className="linkbtn" onClick={() => go('home')}>暂不起卦，回首页</button></div>
+      </div>
       <p className="disclaimerline gate-disc">三不占为传统规约提醒；本工具不提供预测或化解服务。</p>
-    </>
+    </div>
   );
 }
 

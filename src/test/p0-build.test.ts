@@ -60,10 +60,11 @@ describe('P0-AC-02 / AC-03 / SE-03 语义结构', () => {
     expect(app).toContain('aria-describedby="repAHint"');
     expect(app).toContain('aria-describedby="numHint"');
   });
-  it('起卦之前（v0.5.1 精简）：三不占浓缩为 3 行、主按钮在返回链接之前、保留全部无障碍关联', () => {
+  it('起卦之前（v0.5.2 自适应）：三不占三等栏左右平铺铺满、整页 gatepage 纵向自适应、保留全部无障碍关联', () => {
     const css = read('src/styles/app.css');
-    expect(app).toContain('gatecard compact');
-    expect((app.match(/className="gate-row"/g) || []).length).toBe(3);
+    expect(app).toContain('<div className="gatepage">');
+    expect(app).toContain('className="gate-tiles" role="group" aria-label="三不占"');
+    expect((app.match(/className="gate-tile"/g) || []).length).toBe(3);
     expect(app).toContain('<h1>起卦之前</h1>');
     expect(app).toContain('htmlFor="matterInput"');
     expect(app).toContain('aria-describedby="matterHint"');
@@ -73,9 +74,13 @@ describe('P0-AC-02 / AC-03 / SE-03 语义结构', () => {
     // 主按钮之后才是「暂不起卦，回首页」文字链接与精简免责声明（不再用大号 ghost 按钮占高度）
     expect(app.indexOf('id="gateBtn"')).toBeLessThan(app.indexOf('暂不起卦，回首页'));
     expect(app).not.toContain('className="btn ghost" onClick={() => go(\'home\')}>暂不起卦');
-    for (const cls of ['.gatehead', '.gatecard.compact', '.gate-row', '.opt.gate-ack', '.gate-cta', '.gate-foot']) {
-      expect(css).toContain(cls);
-    }
+    // 不单独压缩字号：页头沿用 30px h1；三栏等宽 grid 平铺；整页按高度纵向分布（space-between）
+    expect(css).toContain('.gatehead h1{font-size:30px');
+    expect(css).toContain('.gate-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}');
+    expect(css).toContain('.gatepage{min-height:100%;display:flex;flex-direction:column;justify-content:space-between');
+    expect(css).not.toContain('.gatecard.compact');
+    expect(css).not.toContain('.gate-row');
+    for (const cls of ['.gate-tile', '.opt.gate-ack', '.gate-actions', '.gate-foot']) expect(css).toContain(cls);
   });
   it('关键视图以 h1 承载标题：首页 / 结果页 / 记录详情 / 问卷题组 / 关于页', () => {
     expect(app).toContain('<h1 className="bigname">问象</h1>');

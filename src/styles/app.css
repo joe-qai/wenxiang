@@ -173,23 +173,37 @@
   .gate-item .gi-no{flex:none;width:24px;height:24px;border-radius:50%;border:1px solid var(--cinnabar);color:var(--cinnabar);font-family:var(--serif);font-weight:700;font-size:13px;display:grid;place-items:center;line-height:1;margin-top:1px}
   .gate-item b{display:block;font-family:var(--serif);font-size:16px;font-weight:700;letter-spacing:.04em;line-height:1.4}
   .gate-item span{display:block;font-size:12.5px;color:var(--muted);line-height:1.7;margin-top:2px}
-  /* 起卦之前（v0.5.1）：精简确认内容，常见手机（375×667 起）一屏内完整看到主按钮「三不占已确认，选择起卦方式」 */
-  .gatehead{padding:6px 2px 2px}
-  .gatehead h1{font-size:24px;margin-top:0;letter-spacing:.06em}
-  .gatehead .sub{font-size:12.5px;margin-top:6px;line-height:1.6}
-  .gatecard.compact{padding:3px 12px}
-  .gate-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed #E6DDCB;line-height:1.45;min-width:0}
-  .gate-row:last-child{border-bottom:0}
-  .gate-row .gi-no{flex:none;width:21px;height:21px;border-radius:50%;border:1px solid var(--cinnabar);color:var(--cinnabar);font-family:var(--serif);font-weight:700;font-size:11.5px;display:grid;place-items:center;line-height:1}
-  .gate-row b{flex:none;font-family:var(--serif);font-size:14px;font-weight:700;letter-spacing:.02em}
-  .gate-row span:last-child{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-  .gate-label{margin:12px 0 6px}
-  .gate-hint{margin-top:4px}
-  .opt.gate-ack{margin-top:10px;padding:10px 12px;font-size:12.5px;line-height:1.45;border-radius:13px}
-  .gate-cta{margin-top:12px}
-  .gate-foot{text-align:center;margin-top:10px}
+  /* 起卦之前（v0.5.2）：自适应一屏——不单独压缩字号（页头沿用 30px h1、选项沿用常规字号）；
+     三不占左右三等栏平铺铺满整行，整页按可用高度纵向分布（短屏自动收紧间距，320×568 主按钮仍完整可见） */
+  .gatepage{min-height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+  .gatehead{padding:12px 2px 2px}
+  .gatehead h1{font-size:30px;margin-top:0;letter-spacing:.05em}
+  .gatehead .sub{font-size:13px;margin-top:8px;line-height:1.6}
+  .gate-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .gate-tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 6px 11px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;min-width:0}
+  .gate-tile .gi-no{width:24px;height:24px;border-radius:50%;border:1px solid var(--cinnabar);color:var(--cinnabar);font-family:var(--serif);font-weight:700;font-size:13px;display:grid;place-items:center;line-height:1;flex:none}
+  .gate-tile b{font-family:var(--serif);font-size:clamp(13px,4vw,15px);font-weight:700;letter-spacing:.02em;line-height:1.35;white-space:nowrap}
+  .gate-tile span:last-child{font-size:clamp(11px,3.2vw,12px);color:var(--muted);line-height:1.55}
+  .gate-form .gate-label{margin:0 0 8px}
+  .gate-form .gate-hint{margin-top:6px}
+  .opt.gate-ack{margin-top:10px;padding:12px 14px;font-size:clamp(12.5px,3.8vw,14px);line-height:1.45;border-radius:15px}
+  .gate-actions{display:flex;flex-direction:column}
+  .gate-cta{margin-top:0}
+  .gate-foot{text-align:center;margin-top:8px}
   .gate-foot .linkbtn{font-size:12.5px}
   .disclaimerline.gate-disc{margin-top:8px;padding-top:8px;font-size:11px;line-height:1.55;text-align:center}
+  @media (max-height:600px){
+    .gatepage{gap:5px}
+    .gatehead{padding-top:6px}
+    .gatehead h1{font-size:24px}
+    .gatehead .sub{margin-top:4px}
+    .gate-tile{padding:6px 6px 7px;gap:3px}
+    .gate-tile .gi-no{width:21px;height:21px;font-size:12px}
+    .gate-form .gate-hint{margin-top:4px}
+    .opt.gate-ack{padding:8px 12px;margin-top:8px}
+    .gate-foot{margin-top:6px}
+    .disclaimerline.gate-disc{margin-top:6px;padding-top:6px}
+  }
 
   /* hexagram drawing */
   .hexfig{display:flex;flex-direction:column;align-items:center;gap:5px}
