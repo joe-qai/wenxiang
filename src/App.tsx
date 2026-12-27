@@ -8,7 +8,8 @@ import { SOURCES } from './data/sources';
 import { parseShareHash } from './share/shareHash';
 import { IC } from './ui/icons';
 import { filterContent, NEUTRAL_FALLBACK } from './content/forbidden';
-import { buildAiDemo, AI_DEMO_BADGE } from './interpreter/demo';
+import { useAi } from './state/ai';
+import { aiCastKey } from './interpreter/castKey';
 
 // 分享面板（含 qrcode-generator / shareCard）、协议正文、爻辞库、面相三视图与关于页均按需加载：
 // 不进入首屏入口包（P0-PF-01）。
@@ -18,6 +19,8 @@ const VFaceIntro = lazy(() => import('./pages/FaceViews').then((m) => ({ default
 const VFaceQuiz = lazy(() => import('./pages/FaceViews').then((m) => ({ default: m.VFaceQuiz })));
 const VFaceResult = lazy(() => import('./pages/FaceViews').then((m) => ({ default: m.VFaceResult })));
 const VAbout = lazy(() => import('./pages/AboutView'));
+/** 结果页「02 AI 辅助表达」卡：进入结果页才加载，并进一步把 BYOK 重模块（prompt/client/pipeline/run）留到点击按钮时再加载。 */
+const AiSection = lazy(() => import('./components/AiSection'));
 
 type ViewName = ReturnType<typeof useStore.getState>['view'];
 
@@ -616,12 +619,13 @@ function VHexResult() {
   const c = cast.result;
   if (!c) return <div className="empty"><b>还没有卦象</b><div className="btnrow" style={{ justifyContent: 'center' }}><button type="button" className="btn primary" onClick={() => go('castPick')}>去起一卦</button></div></div>;
   const rd = buildReading(c, c.topic || '工作');
-  const aiDemo = buildAiDemo(c, rd);
   const yaoName = ['初爻', '二爻', '三爻', '四爻', '五爻', '上爻'][c.moving - 1];
   const saveCast = () => {
     if (savedCast) { toast('这条已经在记录里了'); return; }
+    const aiNow = useAi.getState();
+    const aiForCast = aiNow.status === 'success' && aiNow.result && aiNow.resultFor === aiCastKey(c) ? aiNow.result : undefined;
     const id = 'h' + Date.now();
-    const rec: RecordItem = { id, type: '卦象', title: c.ben.name, summary: `${c.tiYong.rel} · 体${c.tiYong.tiName}${c.tiYong.tiWx}/用${c.tiYong.yongName}${c.tiYong.yongWx} · 动第${c.moving}爻`, ts: Date.now(), due: null, feedback: null, cast: c, reading: rd };
+    const rec: RecordItem = { id, type: '卦象', title: c.ben.name, summary: `${c.tiYong.rel} · 体${c.tiYong.tiName}${c.tiYong.tiWx}/用${c.tiYong.yongName}${c.tiYong.yongWx} · 动第${c.moving}爻`, ts: Date.now(), due: null, feedback: null, cast: c, reading: rd, ...(aiForCast ? { ai: aiForCast } : {}) };
     addCastRecord(rec); setSavedCast(true);
     toast('已记入我的记录（仅存本机）');
     openModal({ kind: 'due', recId: id });
@@ -653,13 +657,9 @@ function VHexResult() {
         <p className="srcline">出处 · 原创中性提示 <code>{rd.sourceId || SOURCES.advice.id}</code>（非古籍原文）；卦辞与爻辞为公版《周易》原文 <code>{SOURCES.yao.id}</code></p>
         <div className="glosstip"><b>怎么读：</b>本卦像“事情的起手式”，互卦像“过程中的内里”，变卦像“变化的去向”；体用关系说的是“自己”与“眼下这件事”的力气对比。</div>
       </div>
-      <div className="sec">
-        <div className="sh"><span className="no">02</span><h3>AI 辅助表达</h3><span className="line" /><span className="llmbadge">{AI_DEMO_BADGE}</span></div>
-        <div className="llmcard">
-          <p className="llmtext">{aiDemo.text}</p>
-          <p className="tiny muted">{aiDemo.notice}真实 AI 接入仍在方案阶段，当前不发送任何数据。</p>
-        </div>
-      </div>
+      <Suspense fallback={<div className="sec"><div className="sh"><span className="no">02</span><h3>AI 辅助表达</h3><span className="line" /></div><div className="llmcard"><p className="tiny muted">正在载入 AI 辅助表达…</p></div></div>}>
+        <AiSection cast={c} reading={rd} />
+      </Suspense>
       <div className="sec">
         <div className="sh"><span className="no">03</span><h3>原文与出处</h3><span className="line" /></div>
         <details className="fold">
@@ -764,7 +764,16 @@ function VRecordDetail() {
           <div className="relcard"><div className="lab">体用关系 · 本卦</div><div className="rel">{r.cast.tiYong.rel}<small>体 {r.cast.tiYong.tiName}{r.cast.tiYong.tiWx} · 用 {r.cast.tiYong.yongName}{r.cast.tiYong.yongWx}</small></div><div className="onedesc">{r.reading.p0}</div><div className="reltags"><span className="reltag">{REL_TAG[r.cast.tiYong.rel] || '关系标签'}</span></div><div className="rope" /><div className="rope2" /></div>
           <div className="sec"><div className="sh"><span className="no">01</span><h3>当时的复盘提示</h3><span className="line" /></div><ul className="points">{r.reading.points.map((p, k) => <li key={k}><span className="bull" /><span>{p}</span></li>)}</ul>
           <p className="srcline">出处 · 原创中性提示 <code>{r.reading.sourceId || SOURCES.advice.id}</code>（非古籍原文）；卦辞与推演为公版《周易》原文 <code>{SOURCES.yao.id}</code></p></div>
-          <div className="sec"><div className="sh"><span className="no">02</span><h3>原文与推演</h3><span className="line" /></div>
+          {r.ai ? (
+            <div className="sec"><div className="sh"><span className="no">02</span><h3>AI 辅助表达（生成时）</h3><span className="line" /><span className="llmbadge">{r.ai.label}</span></div>
+              <div className="llmcard">
+                <div className="llmrow"><span>编号 <code className="aiid">{r.ai.aiId}</code></span><span className="tiny muted">{r.ai.providerLabel} · {r.ai.model}</span></div>
+                <p className="llmtext">{r.ai.text}</p>
+                <p className="llmnote">表达层由 AI 润色，事实层与出处由引擎确定；该文案为生成当时保存的结果，不进入分享卡，Key 不随记录保存。</p>
+              </div>
+            </div>
+          ) : null}
+          <div className="sec"><div className="sh"><span className="no">{r.ai ? '03' : '02'}</span><h3>原文与推演</h3><span className="line" /></div>
             <details className="fold"><summary>本卦 {r.cast.ben.name} · 卦辞<span className="chev" dangerouslySetInnerHTML={{ __html: IC.chev }} /></summary><div className="fbody"><p className="quote">「{r.cast.ben.guaCi}」</p><p className="tiny muted">《周易·{r.cast.ben.name}》卦辞（公版底本）</p></div></details>
             <details className="fold"><summary>推演过程 · 每一步都可复核<span className="chev" dangerouslySetInnerHTML={{ __html: IC.chev }} /></summary><div className="fbody"><ol className="trace">{r.cast.trace.map((t, i) => <li key={i} data-i={i + 1} dangerouslySetInnerHTML={{ __html: t }} />)}</ol></div></details>
           </div>

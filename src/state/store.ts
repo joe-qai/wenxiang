@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { CastResult } from '../engine/meihua';
 import type { Reading } from '../data/reading';
+import type { AiResult } from '../interpreter/types';
 
 export interface FaceResultData {
   items: { lead: string; id: string; text: string; src: string; advice: string; generic?: boolean }[];
@@ -24,6 +25,8 @@ export interface RecordItem {
   face?: FaceResultData;
   cast?: CastResult;
   reading?: Reading;
+  /** AI 辅助表达结果：仅用户主动点击生成后，随记录一并保存在本机；不进分享卡/分享文案 */
+  ai?: AiResult;
 }
 
 export interface CastDraft {

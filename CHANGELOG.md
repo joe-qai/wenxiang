@@ -2,6 +2,32 @@
 
 本项目遵循「日期 + 语义化版本」记录；日期均为北京时间。
 
+## v0.5.0 — 2026-12-27
+
+主题：**「AI 辅助表达」BYOK 真实调用上线：白名单 5 家（Agnes AI 为演示默认）、Key 只存内存、默认不发送所问之事、CSP 仅放行白名单域、六步后处理失败即降级规则模板**。
+
+### 决策（2026-12-27 用户拍板）
+- 第 3–7 项按建议直接定（详见 `deliverables/product-strategy/ai-byok-build-plan-wenxiang-2026-12-27.md`）：所问之事二级开关保留、默认关（开启需二次确认）；显式标识 + 内容编号 `aiId`；备案/法务暂缓不作为开发门禁；AI 不进分享卡。
+- 用户补充：**白名单 5 家均支持，演示默认使用 Agnes AI**（新增第 5 家）；**Key 只存内存**（取消「本机记住」，不写任何 Web Storage）。不使用代理、无本站服务器中转。
+
+### 变更
+- **新增 BYOK 模块**（`src/interpreter/`）：`types.ts`（原因码/事实层/规则层/`AiResult`）；`labels.ts`（轻量常量：标识「AI 辅助表达 · 内容经规则核对」、原因码文案、服务方展示名/模型列表/默认值）；`castKey.ts`（卦象签名）；`providers.ts`（5 家白名单端点：Agnes `https://apihub.agnes-ai.com/v1/chat/completions`（默认 `agnes-2.5-flash`，另 `agnes-3.0-flash` / `agnes-3.0-pro`）、DeepSeek、通义千问 DashScope 兼容、OpenAI、OpenRouter；`isAllowedEndpoint`、`AI_CONNECT_SRC`）；`prompt.ts`（系统提示 + 请求体构造：只含 `fact` + `rule`，开关开启时 `matterForByok` 过 A1 词表）；`client.ts`（`fetch` 直连 + 20s 超时 + 外部取消 `signal`；401/403→auth、429→rate_limited、非 2xx→network、非 JSON/缺 content→schema_invalid、AbortError→timeout、用户取消→cancelled；Key 只进 `Authorization` 头）；`pipeline.ts`（六步：Schema → A1 `guardGeneratedOutput` → 出处闭包（仅 `wenxiang.advice.v1`）→ 事实一致性（卦名仅本/互/变、关系词唯一、数字白名单、拒绝绝对化）→ 注入 `aiId`（FNV-1a 8 位十六进制）与标识 → 交付或降级）；`run.ts`（一次改写编排）；`demo.ts` 保留作无 Key/未生成时的演示文案（v0.4.0 行为）。
+- **内存态 `src/state/ai.ts`**：Zustand 纯内存 store（**无 persist**）：`key`、`providerId`（默认 `agnes`）、`model`（默认 `agnes-2.5-flash`）、`allowMatter`（默认 `false`）、`status`、`result`/`resultFor`/`reason`；`setProvider` 重置模型并清空 Key；`setModel` 只接受白名单模型。
+- **结果页 02 节**（新增懒加载组件 `src/components/AiSection.tsx`）：无 Key → 演示卡（徽标「演示 · 未调用模型」）；有 Key 未生成 → 说明 + 「用 AI 改写表达」按钮；生成中 → 「取消生成」；成功 → 徽标 + 8 位编号 + 提供方/模型 + 文案 + 「复制带编号文案」（自动附「（AI 辅助表达 · 内容经规则核对 · 编号 xxxxxxxx）」）+ 「重新生成」；失败 → 非阻断 toast + 保留规则模板与演示文案 + 原因说明。**不自动请求**：只有点击按钮才动态 `import('./interpreter/run')` 并最多发 1 次请求。
+- **关于页**（`src/pages/AboutView.tsx`）：重写「AI 辅助表达（自带 Key · BYOK）」节：服务方下拉（5 家，Agnes 标注演示默认）、模型下拉（随服务方切换）、密码框 +「保存到本次会话」（仅内存）+「清除 Key」、当前 Key 状态、「生成时一并发送所问之事」复选框（默认关；开启前弹 `alertdialog` 二次确认，可取消）、代理保持「未开放」、说明端点固定白名单与 CORS 失败会降级。
+- **记录**：`RecordItem` 新增可选 `ai?: AiResult`；「记入我的记录」时若当前卦已有成功结果则随记录保存；记录详情显示「02 AI 辅助表达（生成时）」同标识与编号，「原文与推演」顺延 03；Key 永不进入记录、localStorage、sessionStorage、分享卡、分享文案或二维码。
+- **CSP**（`index.html`，仅构建产物保留；`vite.config.ts` 在 dev server 下自动去掉以免阻断 HMR）：`default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' + 5 个白名单域; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'`。
+- **体积**：`AiSection`（2.48 KB gzip）懒加载、`run` 重模块 chunk 3.13 KB gzip 仅点击时加载、`providers` 0.52 KB gzip；入口 `index-*.js` 211.52 KB / **gzip 74.91 KB**（≤75 KB）；CSS 32.65 KB / gzip 7.30 KB。
+- **样式**：`.byokselect`、`.switchrow`、`.confirmbox`、`.aiid`。
+- **文案同步**：`docs/privacy.md`、`docs/pipia.md`、`src/content/legal.ts`（隐私政策/PIPIA 短版）补充 BYOK 直连、Key 仅内存、默认不发送所问之事与降级说明。
+- 引擎口径不变（`0.2.0`）。
+
+### 测试
+- `npx tsc --noEmit` 0 错；Vitest **16 个文件 188 项**通过：新增 `ai-providers.test.ts`（5 项：白名单/Agnes 默认/端点拒绝/模型配对/CSP 与 labels 同步）、`ai-client.test.ts`（15 项：请求体不含/含所问之事、白名单拦截、401/403/429/5xx、非 JSON、网络错误、超时、取消、`runAiRewrite` 编排、内存态默认值与切换清空）、`ai-pipeline.test.ts`（9 项：Schema 围栏与非法结构、A1 拦截与 L3 改写、出处闭包、事实一致性、成功标识与稳定编号、原因码文案）；更新 `ai-demo.test.ts`（4 项，含入口不静态引入 BYOK 重模块、组件不自动请求）与 `content-safety.test.ts`（纳入 7 个 interpreter 模块与 `AiSection.tsx`）。
+- `npm run verify` 通过（爻辞/卦辞、来源闭包、A3 内容扫描）；`npm run build` 成功。
+- Headless Chrome CDP 实测 **35 项**全过（`scripts/tmp/verify-v050.mjs`，`fetch` 测试桩不发真实请求）：未配 Key 演示卡 + 0 请求；CSP 就位且无违规；关于页 5 家/Agnes 默认/3 模型/开关默认关/代理未开放；Key 输入与保存不落盘；二次确认取消/开启；配 Key 后不点击不请求、点击仅 1 次请求 POST Agnes 端点带 Bearer 与 `agnes-2.5-flash`；默认请求体无 `matterForByok`、开启后附带所问之事；成功徽标/编号/提供方模型/复制带编号；分享面板无 AI 字样/编号/Key；记录保存与详情回看（02 AI / 03 原文）；401、429、超时、非 JSON、事实不一致降级 toast 且保留模板；取消生成；刷新后 Key 清除、开关复位、记录仍在且无 Key；切换服务方模型跟随；全程无外部资源请求与未捕获异常。
+- 往期回归：v0.3.9（28/28）、v0.3.6（19/19）、v0.3.8（10/10）全过；v0.4.0 脚本因关于页演示输入改为 BYOK 设置（预期变更，8/10，旧断言已由 v0.5.0 覆盖）。
+
 ## v0.4.0 — 2026-12-27
 
 主题：**「AI 辅助表达」演示模式上线：自带 Key（BYOK）交互演示、不使用代理、不实际请求 LLM**。

@@ -63,6 +63,14 @@
   .llmtext{font-size:14px;line-height:1.85;margin:2px 0 10px;color:var(--ink)}
   .llmnote{font-size:12px;line-height:1.7;color:var(--muted)}
   .field input.byokkey{height:44px;font-size:14px;font-weight:500;font-family:var(--sans);letter-spacing:0}
+  /* BYOK 真实调用（v0.5.0）：提供方/模型下拉、所问之事二级开关、二次确认框、内容编号 */
+  .field select.byokselect{width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;font-family:var(--sans);padding:0 12px;color:var(--ink);outline:none}
+  .field select.byokselect:focus-visible{outline:2.5px solid #2F6D8F;outline-offset:1px;border-color:var(--ink)}
+  .switchrow{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);cursor:pointer;font-weight:600;min-height:32px}
+  .switchrow input{width:18px;height:18px;accent-color:var(--ink);margin:0;flex:none}
+  .confirmbox{margin-top:10px;border:1px solid var(--cinnabar);border-radius:12px;background:#FCF3EF;padding:10px 12px;font-size:13px;line-height:1.6}
+  .confirmbox .tiny{margin-top:4px}
+  .aiid{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.06em}
   .card.ink{background:var(--ink);color:#F2ECDF;border-color:var(--ink)}
   .card.ink .muted{color:#B9B4A6}
 

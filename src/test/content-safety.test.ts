@@ -19,6 +19,13 @@ const TARGETS: Array<{ name: string; kind?: ContentKind; text: () => string }> =
   { name: 'src/share/shareCard.ts', text: () => stripComments(read('src/share/shareCard.ts')) },
   { name: 'src/data/yao-ci.json', kind: 'quote', text: () => read('src/data/yao-ci.json') },
   { name: 'src/interpreter/demo.ts', text: () => stripComments(read('src/interpreter/demo.ts')) },
+  { name: 'src/interpreter/types.ts', text: () => stripComments(read('src/interpreter/types.ts')) },
+  { name: 'src/interpreter/providers.ts', text: () => stripComments(read('src/interpreter/providers.ts')) },
+  { name: 'src/interpreter/prompt.ts', text: () => stripComments(read('src/interpreter/prompt.ts')) },
+  { name: 'src/interpreter/client.ts', text: () => stripComments(read('src/interpreter/client.ts')) },
+  { name: 'src/interpreter/pipeline.ts', text: () => stripComments(read('src/interpreter/pipeline.ts')) },
+  { name: 'src/interpreter/run.ts', text: () => stripComments(read('src/interpreter/run.ts')) },
+  { name: 'src/components/AiSection.tsx', text: () => stripComments(read('src/components/AiSection.tsx')) },
 ];
 
 describe('A3 上线内容安全扫描', () => {

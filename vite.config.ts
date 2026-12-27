@@ -2,11 +2,21 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+// 仅构建产物保留 index.html 里的严格 CSP（v0.5.0）；开发模式由 Vite 注入内联 HMR 脚本与 ws 连接，去掉 CSP 以免阻断本地开发。
+const cspBuildOnly = () => ({
+  name: 'wenxiang-csp-build-only',
+  transformIndexHtml(html: string, ctx: { server?: unknown }) {
+    if (!ctx?.server) return html;
+    return html.replace(/\s*<!-- CSP[\s\S]*?-->\s*<meta http-equiv="Content-Security-Policy"[^>]*>/, '');
+  },
+});
+
 // GitHub Pages 项目站点：https://<user>.github.io/wenxiang/
 export default defineConfig({
   base: '/wenxiang/',
   plugins: [
     react(),
+    cspBuildOnly(),
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',

@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <!-- CSP（v0.5.0 BYOK 直连）：默认只允许本站；connect-src 仅放行白名单 5 个模型方域名（与 src/interpreter/providers.ts 的 AI_CONNECT_SRC 同步），其余全部拒绝 -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://apihub.agnes-ai.com https://api.deepseek.com https://dashscope.aliyuncs.com https://api.openai.com https://openrouter.ai; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'" />
   <title>问象 Wenxiang · 传统文化学习与自我复盘</title>
   <meta name="description" content="问象：面相观察与梅花易数起卦推演的传统文化学习工具，每一步可复核，数据只留在本机。" />
   <meta name="theme-color" content="#F5EFE1" />

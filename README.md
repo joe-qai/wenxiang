@@ -6,17 +6,27 @@
 
 - 线上地址（GitHub Pages）：<https://joe-qai.github.io/wenxiang/>
 - 技术栈：Vite 5 + React 18 + TypeScript + Zustand + vite-plugin-pwa（纯静态 SPA + PWA）
-- 当前版本：v0.4.0（应用 `0.4.0`；引擎 `0.2.0` 算法口径未变）
-- 测试：`npm test`（Vitest，13 个文件 159 项：梅花易数规则/42 条引擎向量/体用/时间起卦/六类文案/面相跳过/记录与回看/黄金样本/公版爻辞与断语库/解码库按需加载/分享卡数据与二维码深链/分级敏感词表与上线内容安全扫描/P0 体积与无障碍守卫/AI 演示模式边界守卫）；数据校验 `npm run verify`（`verify-yao-ci.mjs` + `check-sources.mjs` 来源引用闭包 + `check:sensitive`）；CI 见 `.github/workflows/deploy.yml`
+- 当前版本：v0.5.0（应用 `0.5.0`；引擎 `0.2.0` 算法口径未变）
+- 测试：`npm test`（Vitest，16 个文件 188 项：梅花易数规则/42 条引擎向量/体用/时间起卦/六类文案/面相跳过/记录与回看/黄金样本/公版爻辞与断语库/解码库按需加载/分享卡数据与二维码深链/分级敏感词表与上线内容安全扫描/P0 体积与无障碍守卫/AI 演示与 BYOK 边界守卫（白名单与 CSP/客户端与请求体/六步后处理与降级））；数据校验 `npm run verify`（`verify-yao-ci.mjs` + `check-sources.mjs` 来源引用闭包 + `check:sensitive`）；CI 见 `.github/workflows/deploy.yml`
 - 合规与文档：代码 `LICENSE`（MIT）、内容授权 `CONTENT-LICENSE.md`、隐私政策 / 用户协议 / PIPIA 摘要见 `docs/` 与「关于 → 隐私与协议」、引擎口径见 `docs/engine-spec.md`
 
 ## 定位与边界
 
 - 仅作传统文化学习与自我复盘参考，**不构成**预测、医疗、投资、法律或心理建议；不宣称任何准确率，不做“化解 / 改运”类服务。
-- **不接真实 LLM**（「AI 辅助表达」为演示模式：BYOK 占位输入、本机规则改写、带「演示 · 未调用模型」标识，不联网、不调用任何模型）、不上传照片、不调摄像头、无支付、零密钥；v1 无账号体系，数据仅保存在这台设备的浏览器本地存储（`localStorage` key `wenxiang.v2`；只持久化记录、问卷进度、面相结果与已保存标记，**起卦草稿与所问之事不落盘**，可随时在「关于 → 删除我的数据」一键清空。
+- **AI 辅助表达为自带 Key（BYOK）直连**：不使用代理、本站无服务器中转；默认不请求，只有你在结果页主动点击「用 AI 改写表达」时，浏览器才向白名单 5 家（Agnes AI 演示默认 / DeepSeek / 通义千问 DashScope 兼容 / OpenAI / OpenRouter）之一发送一次「卦象事实 + 规则层解读」；**默认不发送所问之事**（开启「一并发送所问之事」需二次确认）；Key 只存页面内存（刷新即失效，不落盘）；生成结果经 Schema/A1 词表/出处闭包/事实一致性核对后带「AI 辅助表达 · 内容经规则核对」标识与 8 位编号展示，失败即降级回规则模板并提示原因码；未填 Key 时只显示本机演示文案。不上传照片、不调摄像头、无支付、无账号体系，数据仅保存在这台设备的浏览器本地存储（`localStorage` key `wenxiang.v2`；只持久化记录、问卷进度、面相结果与已保存标记，**起卦草稿、所问之事与 Key 不落盘**，可随时在「关于 → 删除我的数据」一键清空。
 - 「起卦之前」设“三不占”必经页：**无事不起卦、不信不起卦、心不诚不起卦**；须写下所问之事并勾选诚心确认后才能选择起卦方式，所问之事会带入起卦页、结果页与记录详情。
 - 首屏年龄提示面向 18 岁以上成年人；拒绝后可在本页内“返回，重新选择”，无需刷新。
 - v1 明确**不包含**风水、解梦、紫微斗数、中医望诊；后续版本再评估。
+
+## v0.5.0 改了什么（AI 辅助表达 · BYOK 真实调用）
+
+- **白名单 5 家 / Agnes 默认**：Agnes AI（`https://apihub.agnes-ai.com/v1/chat/completions`，默认 `agnes-2.5-flash`，另 `agnes-3.0-flash` / `agnes-3.0-pro`）、DeepSeek、通义千问（DashScope 兼容）、OpenAI、OpenRouter；端点写死为产品常量，不支持任意自定义 URL；CSP `connect-src` 只放行这 5 个域名 + `self`。
+- **只在你点击时请求**：结果页「02 AI 辅助表达」无 Key 时仍显示演示卡（带「演示 · 未调用模型」徽标）；有 Key 时显示「用 AI 改写表达」按钮——不点击不联网、不预加载；每次点击最多 1 次请求，20 秒超时，不自动重试，可「取消生成」（AbortController）。
+- **Key 只存内存**：关于页填 Key →「保存到本次会话」只进内存 store（刷新/关闭页面即失效，不写 localStorage/sessionStorage、不进记录/分享/日志）；切换服务方自动清空 Key；「清除 Key」一键清空。代理一行保持「未开放」。
+- **所问之事二级开关**：默认关；关闭时请求体只有 `fact` + `rule`（不含所问之事、问卷答案、复盘文字、日期）；开启需在关于页二次确认，开启后生成按钮旁提示「本次将发送所问之事」，请求体以 `matterForByok` 附带。
+- **六步后处理**：Schema → A1 词表 → 出处闭包 → 事实一致性（卦名仅本/互/变、关系词唯一、数字白名单、拒绝绝对化）→ AI 标识（「AI 辅助表达 · 内容经规则核对」+ 8 位编号 `aiId` + 提供方/模型）→ 交付或降级（`provider_blocked / network / timeout / rate_limited / auth / schema_invalid / word_blocked / source_closed / fact_mismatch / cancelled` 非阻断 toast + 保留规则模板与演示文案）。
+- **记录与分享**：点「记入我的记录」时 AI 结果随记录保存在本机（`record.ai`），记录详情以「02 AI 辅助表达（生成时）」回看；**分享卡/分享文案/二维码零 AI 内容**（第 7 项）；「复制带编号文案」自动附「（AI 辅助表达 · 内容经规则核对 · 编号 xxxxxxxx）」。
+- **性能与隐私**：AI 卡（`components/AiSection.tsx`）懒加载，BYOK 重模块（prompt/client/pipeline/run）点击时才动态加载；入口 gzip 74.91 KB（≤75 KB）；隐私政策、用户协议短版与 PIPIA 同步补充 BYOK 直连、Key 仅内存与默认不发送所问之事的说明。
 
 ## v0.4.0 改了什么（AI 辅助表达 · 演示模式）
 
