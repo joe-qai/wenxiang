@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /#hex=
 
 Sitemap: https://joe-qai.github.io/wenxiang/sitemap.xml
