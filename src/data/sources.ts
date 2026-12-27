@@ -46,6 +46,22 @@ export const SOURCES = {
     origin: '问象推演规则 engine/meihua.ts',
     note: '先天八卦数 1–8、余 0 取 8 / 6；时间起卦取农历年月日时数，报数 / 数字起卦取两数；本卦 → 互卦 → 变卦，体用按动爻所在上下卦划分；每一步在 trace 中可复核。',
   },
+  sui: {
+    id: 'wenxiang.sui.v1',
+    title: '岁序观察：干支与节气常识（原创整理）',
+    kind: '原创内容',
+    license: '原创，随本站代码一同发布',
+    origin: '问象编辑部',
+    note: '干支纪年 / 纪月 / 纪日、生肖、纳音与二十四节气的通俗整理；只讲历法常识与时间记录方法，不评断好坏，不宣称准确率。',
+  },
+  suiEngine: {
+    id: 'wenxiang.sui.engine.v1',
+    title: '岁序换算规则（确定性算法）',
+    kind: '算法规则',
+    license: '原创实现',
+    origin: '问象岁序规则 engine/sui.ts',
+    note: '日干支以 2000-01-01 戊午为锚点按日历日推算；年干支以立春换岁；月建按十二节令（五虎遁定月干）；节气日期取自内置 1900–2100 节气表（东八区，按日）。',
+  },
 } as const satisfies Record<string, SourceEntry>;
 
 export type SourceKey = keyof typeof SOURCES;

@@ -42,7 +42,11 @@ export interface CastDraft {
 export type ViewName =
   | 'home' | 'faceIntro' | 'faceQuiz' | 'faceResult'
   | 'castGate' | 'castPick' | 'castTime' | 'castReport' | 'castNumber'
-  | 'hexResult' | 'records' | 'recordDetail' | 'about';
+  | 'hexResult' | 'records' | 'recordDetail' | 'about'
+  | 'yearIntro' | 'yearNow' | 'yearTerms' | 'yearReview';
+
+/** 记录回看的返回目标（不持久化）：从「我的记录」进 → 回记录页；从「年度复盘」进 → 回年度复盘 */
+export type RecBack = 'records' | 'yearReview';
 
 interface State {
   view: ViewName;
@@ -53,6 +57,7 @@ interface State {
   cast: CastDraft;
   castGateAck: boolean;
   currentRec: string | null;
+  recBack: RecBack;
   savedCast: boolean;
   /** 当前卦象结果来自分享深链（#hex=卦序.动爻）——不持久化；此时不显示「生成分享卡」（不可二次转发），主按钮为「我也起一卦」。 */
   shared: boolean;
@@ -85,6 +90,7 @@ interface State {
   deleteRecord: (id: string) => void;
   clearRecords: () => void;
   setCurrentRec: (id: string | null) => void;
+  setRecBack: (v: RecBack) => void;
   resetAll: () => void;
 }
 
@@ -104,6 +110,7 @@ export const useStore = create<State>()(
       cast: freshCast(),
       castGateAck: false,
       currentRec: null,
+      recBack: 'records',
       savedCast: false,
       shared: false,
       records: [],
@@ -186,9 +193,10 @@ export const useStore = create<State>()(
       deleteRecord: (id) => set((s) => ({ records: s.records.filter((r) => r.id !== id) })),
       clearRecords: () => set({ records: [] }),
       setCurrentRec: (id) => set({ currentRec: id }),
+      setRecBack: (v) => set({ recBack: v }),
       resetAll: () => set({
         records: [], quiz: freshQuiz(), faceResult: null, cast: freshCast(),
-        castGateAck: false, currentRec: null, savedCast: false, shared: false, ageAck: false, view: 'home', tab: 'home'
+        castGateAck: false, currentRec: null, recBack: 'records', savedCast: false, shared: false, ageAck: false, view: 'home', tab: 'home'
       })
     }),
     {

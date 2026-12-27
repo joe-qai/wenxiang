@@ -15,6 +15,8 @@ const TARGETS: Array<{ name: string; kind?: ContentKind; text: () => string }> =
   { name: 'index.html', text: () => read('index.html') },
   { name: 'src/data/reading.ts', text: () => stripComments(read('src/data/reading.ts')) },
   { name: 'src/data/face.ts', text: () => stripComments(read('src/data/face.ts')) },
+  { name: 'src/data/sui.ts', text: () => stripComments(read('src/data/sui.ts')) },
+  { name: 'src/pages/SuiViews.tsx', text: () => stripComments(read('src/pages/SuiViews.tsx')) },
   { name: 'src/data/reading-library.json', text: () => read('src/data/reading-library.json') },
   { name: 'src/share/shareCard.ts', text: () => stripComments(read('src/share/shareCard.ts')) },
   { name: 'src/data/yao-ci.json', kind: 'quote', text: () => read('src/data/yao-ci.json') },

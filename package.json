@@ -1,7 +1,7 @@
 {
   "name": "wenxiang",
   "private": true,
-  "version": "0.5.6",
+  "version": "0.6.0",
   "type": "module",
   "description": "问象 Wenxiang — 传统文化学习与自我复盘静态站点（面相观察 + 梅花易数）",
   "scripts": {
@@ -12,7 +12,10 @@
     "typecheck": "tsc --noEmit",
     "check:sources": "node scripts/check-sources.mjs",
     "check:sensitive": "vitest run src/test/forbidden.test.ts src/test/content-safety.test.ts",
-    "verify": "node scripts/verify-yao-ci.mjs && node scripts/check-sources.mjs && npm run check:sensitive"
+    "gen:terms": "node scripts/gen-solar-terms.mjs",
+    "proto": "node design/build.mjs",
+    "proto:check": "node design/build.mjs --check",
+    "verify": "node scripts/verify-yao-ci.mjs && node scripts/check-sources.mjs && node scripts/gen-solar-terms.mjs --check && npm run check:sensitive && npm run proto:check"
   },
   "dependencies": {
     "qrcode-generator": "^2.0.4",
@@ -25,6 +28,7 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
+    "astronomy-engine": "^2.1.19",
     "typescript": "^5.6.3",
     "vite": "^5.4.11",
     "vite-plugin-pwa": "^0.21.1",

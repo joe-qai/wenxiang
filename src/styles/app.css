@@ -509,3 +509,90 @@
   /* 按钮行与分享卡等宽（不超出卡片左右两边），按钮按文案紧凑排布 */
   #modal .sheet.share .btnrow{margin-top:12px;margin-left:auto;margin-right:auto;justify-content:center;gap:10px;max-width:min(74%,39vh)}
   #modal .sheet.share .btnrow .btn{flex:1 1 0;width:auto;min-width:0;max-width:132px;height:44px;padding:0 16px;font-size:14px;border-radius:12px}
+
+/* ===== 岁序观察（v0.6.0 实现；原 design/src/sui.css 已并入此处） ===== */
+/* 首页第三张入口卡：其三 · 观时（赭黄，区别于「观人」的宣纸红与「问事」的青绿） */
+.entry.time{background:linear-gradient(140deg,#F8EEDA 0%,#EBD9B4 100%);color:var(--ink);border-color:#D5BC8B}
+.entry.time .num{color:#8A5A1E}
+.entry.time .arrow{background:#8A5A1E;color:#FFF6E8}
+.entry.time .stamp{color:#8A5A1E;opacity:.13}
+
+.yearpage{min-height:100%;display:flex;flex-direction:column}
+/* 今日岁序主卡（深色，与结果页体用卡同一语言） */
+.suihero{background:var(--ink);color:#F3EDE0;border-radius:20px;padding:16px 16px 14px;position:relative;overflow:hidden;margin-top:6px}
+.suihero .sk{font-size:11px;letter-spacing:.16em;color:#B7B0A0;font-weight:600}
+.suihero .sui3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.suihero .sui3 b{display:block;font-family:var(--serif);font-size:clamp(24px,7.6vw,30px);font-weight:700;letter-spacing:.06em;line-height:1.2}
+.suihero .sui3 span{display:block;font-size:11px;color:#D8CFBC;margin-top:4px}
+.suihero .suiline{margin-top:12px;padding-top:10px;border-top:1px dashed rgba(243,237,224,.22);font-size:12px;color:#D9D2C1;line-height:1.6}
+.suihero .rope{position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;border:1px solid rgba(243,237,224,.13);pointer-events:none}
+
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.chips .chip{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:#4B4A43;background:var(--card);line-height:1.6}
+.chips .chip b{font-family:var(--serif);color:var(--ink);font-weight:700}
+
+.suibox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:13px 16px;margin-top:10px}
+.suibox h4{margin:0;font-family:var(--serif);font-size:16px;letter-spacing:.05em;line-height:1.4}
+.suibox p{font-size:12.5px;color:#444B4D;line-height:1.78;margin-top:6px}
+.suibox p:first-child{margin-top:0}
+.suibox .srcline{margin-top:8px}
+
+/* 出生年输入与结果 */
+.suiinput{margin-top:4px}
+.field input.suiyear{font-size:20px;height:48px;letter-spacing:.08em}
+.suires{margin-top:10px;background:var(--paper2);border-radius:14px;padding:10px 12px;font-size:12.5px;line-height:1.75;color:#3C4446}
+.suires b{font-family:var(--serif);font-size:16px;color:var(--ink);letter-spacing:.04em}
+.suires .rel{display:inline-block;margin-top:4px;font-size:11px;font-weight:700;letter-spacing:.04em;border-radius:999px;padding:2px 10px;border:1px solid var(--cinnabar);color:var(--cinnabar);background:#FBF0E8}
+
+/* 二十四节气网格 */
+.termgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:12px}
+.termgrid .tm{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 4px 7px;text-align:center}
+.termgrid .tm b{display:block;font-family:var(--serif);font-size:clamp(13px,4vw,15px);letter-spacing:.04em;line-height:1.3;white-space:nowrap}
+.termgrid .tm span{display:block;font-size:10.5px;color:var(--muted);margin-top:2px;white-space:nowrap}
+.termgrid .tm.past{opacity:.5}
+.termgrid .tm.now{border-color:var(--cinnabar);background:#FBF3EC;box-shadow:inset 0 0 0 1px var(--cinnabar)}
+.termgrid .tm.now b{color:var(--cinnabar)}
+.termgrid .tm b i{font-style:normal;font-size:9px;color:var(--muted);margin-left:1px;vertical-align:.5em;font-family:var(--sans)}
+.termlegend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:11px;color:var(--muted)}
+.termlegend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:0;background:var(--paper2);border:1px solid var(--line)}
+.termlegend .now i{background:#FBF3EC;border-color:var(--cinnabar)}
+.termlegend .past i{opacity:.45}
+
+/* 年度复盘 */
+.yearstat{display:flex;gap:7px;margin-top:10px}
+.yearstat .ys{flex:1;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center}
+.yearstat .ys b{display:block;font-family:var(--serif);font-size:19px;line-height:1.3}
+.yearstat .ys span{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+.yrow{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:10px;cursor:pointer;font-family:inherit;color:var(--ink);transition:transform .12s ease}
+.yrow:active{transform:scale(.99)}
+.yrow .ytop{display:flex;align-items:center;gap:8px}
+.yrow .rkind{font-size:10px;letter-spacing:.14em;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--paper2);color:#57524A}
+.yrow .rkind.face{background:#E7EDE8;color:#33594A}
+.yrow .rkind.hex{background:#F2E6DA;color:#8A4E33}
+.yrow .ydate{font-size:11px;color:var(--muted);margin-left:auto}
+.yrow .ytitle{font-family:var(--serif);font-size:16px;font-weight:700;margin-top:6px;line-height:1.35;letter-spacing:.03em}
+.yrow .ysum{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.6}
+
+/* 矮屏收紧（岁序观察，与面相三视图同一策略：常规屏标准尺码，矮屏才收紧） */
+@media (max-height:720px){
+  .yearintro .pagehead{padding:10px 2px 2px}
+  .yearintro .pagehead h1{font-size:28px;margin-top:6px}
+  .yearintro .factrow{gap:6px;margin:12px 0}
+  .yearintro .card{padding:12px 14px}
+  .yearintro .steps{margin-top:8px;gap:8px}
+  .yearintro .notebox{margin:8px 0;font-size:12px;line-height:1.6}
+  .yearintro .btn{height:46px}
+  .suihero{padding:13px 14px 12px}
+  .suihero .sui3{margin-top:9px}
+  .suibox{padding:11px 14px}
+  .termgrid{gap:6px}
+  .termgrid .tm{padding:6px 3px 6px}
+}
+@media (max-height:600px){
+  .suihero{padding:11px 13px 10px}
+  .suihero .sui3 b{font-size:24px}
+  .suibox p{font-size:12px;line-height:1.7}
+  .termgrid .tm b{font-size:13px}
+  .yearintro .steps b{font-size:13px}
+  .yearintro .steps span{font-size:11.5px;line-height:1.5}
+}

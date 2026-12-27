@@ -1,0 +1,42 @@
+  /* ===== 交互稿外壳（不属于产品样式；实现时不要拷贝到 src/styles/app.css） ===== */
+  html,body{height:100%}
+  body{display:flex;flex-direction:column;height:100dvh;min-height:0;overflow:hidden;background:#E5DBC7;padding:0;align-items:stretch;justify-content:flex-start}
+  @media(min-width:560px){ body{padding:0;background:#E5DBC7;align-items:stretch} }
+  .pbar{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 12px;background:#1E2B2C;color:#F2ECDF;font-family:var(--sans);font-size:12px;z-index:100}
+  .pbar .pb-brand{font-family:var(--serif);font-weight:700;letter-spacing:.1em;font-size:13px;white-space:nowrap}
+  .pbar .pb-ver{font-size:10.5px;color:#C9C3B5;border:1px solid rgba(243,237,224,.26);border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .pbar .pb-sp{flex:1 1 10px}
+  .pbar select{height:30px;border-radius:8px;border:1px solid rgba(243,237,224,.3);background:#2C3B3C;color:#F2ECDF;font-size:12px;padding:0 6px;max-width:min(56vw,320px)}
+  .pbar button{height:30px;min-width:30px;padding:0 9px;border-radius:8px;border:1px solid rgba(243,237,224,.3);background:transparent;color:#F2ECDF;font-size:13px;line-height:1;cursor:pointer}
+  .pbar button:hover{background:rgba(243,237,224,.14)}
+  .pbar .pb-chk{display:flex;align-items:center;gap:4px;font-size:11.5px;color:#D8CFBC;white-space:nowrap;cursor:pointer}
+  .pbar .pb-chk input{width:14px;height:14px;margin:0;accent-color:#B23A2A}
+  .pnote{flex:none;background:#FBF5E6;border-bottom:1px solid #DCCFB6;padding:8px 14px;font-size:12px;line-height:1.65;color:#444B4D;max-height:23vh;overflow:auto}
+  .pnote.hide{display:none}
+  .pnote .ptag{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.04em;border-radius:999px;padding:1px 8px;margin-right:6px;border:1px solid #E4CDB2;background:#F6EAD9;color:#7A3B12;white-space:nowrap}
+  .pnote .ptag.new{border-color:#C4D8CE;background:#EDF4F0;color:#35594A}
+  .pnote b{color:#1E2B2C}
+  .pstage{flex:1 1 auto;min-height:0;display:flex;justify-content:center;align-items:stretch;padding:0;overflow:hidden}
+  #phone{width:100%;max-width:430px;height:100%;border-radius:0;border:0;box-shadow:none}
+  @media(min-width:560px){
+    .pstage{padding:14px 0 16px}
+    #phone{height:100%;max-height:860px;border-radius:30px;border:1px solid #D0C3AA;box-shadow:0 24px 70px rgba(30,43,44,.20)}
+  }
+  /* 分享卡示意（交互稿以 CSS 示意真实 App 的 Canvas 分享卡，不参与实现） */
+  .sharecard-mock{width:min(72%,34vh);aspect-ratio:3/4;background:#F5EFE1;border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(30,43,44,.16);padding:14px 14px 10px;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:hidden}
+  .sharecard-mock .sc-brand{font-size:10px;letter-spacing:.22em;color:var(--muted)}
+  .sharecard-mock .sc-sub{font-size:9.5px;color:var(--muted);margin-top:2px;letter-spacing:.06em}
+  .sharecard-mock .sc-hex{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:16px}
+  .sharecard-mock .sc-hex .yao{height:6px;width:58px}
+  .sharecard-mock .sc-name{font-family:var(--serif);font-size:26px;font-weight:700;letter-spacing:.1em;margin-top:12px;line-height:1.2}
+  .sharecard-mock .sc-meta{font-size:10px;color:var(--muted);letter-spacing:.08em;margin-top:5px}
+  .sharecard-mock .sc-rel{font-family:var(--serif);font-size:12px;margin-top:8px;color:var(--cinnabar);font-weight:700;letter-spacing:.06em}
+  .sharecard-mock .sc-gist{font-size:10px;line-height:1.7;color:#444B4D;margin-top:8px;padding:0 4px}
+  .sharecard-mock .sc-qr{margin-top:auto;width:64px;height:64px;border-radius:8px;background:
+    repeating-linear-gradient(0deg,#1E2B2C 0 3px,transparent 3px 6px),
+    repeating-linear-gradient(90deg,#1E2B2C 0 3px,transparent 3px 6px);
+    background-blend-mode:multiply;opacity:.82;border:4px solid #fff;box-shadow:0 0 0 1px var(--line)}
+  .sharecard-mock .sc-qr-txt{font-size:9px;color:var(--muted);margin-top:4px;letter-spacing:.08em}
+  .sharecard-mock .sc-disc{font-size:8.5px;color:var(--muted);margin-top:4px;line-height:1.5}
+  /* 交互稿标注用「v0.6 新增」小签（只在交互稿出现，不属于产品样式） */
+  .srcitem .srctop .ptag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;border-radius:999px;padding:1px 8px;border:1px solid #C4D8CE;background:#EDF4F0;color:#35594A;white-space:nowrap}

@@ -1,0 +1,2417 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>问象 · 交互稿（v0.6.0 · 与实现同步）</title>
+<style>
+/* ============ 1. 产品真实样式（src/styles/app.css，构建时原样注入；已含岁序观察样式） ============ */
+:root{
+    --paper:#F5EFE1; --paper2:#EDE4D0; --card:#FCF8EE; --ink:#1E2B2C; --muted:#6C665A;
+    --line:#DCCFB6; --cinnabar:#B23A2A; --green:#3E6B58; --indigo:#2F4F4F;
+    --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{background:#E5DBC7;font-family:var(--sans);color:var(--ink);display:flex;justify-content:center;font-size:15px;line-height:1.6}
+  button{font-family:inherit}
+  @media(min-width:560px){
+    body{padding:16px 0;background:radial-gradient(circle at 50% 0%,#F0E7D4,#DFD4BE 72%);align-items:center}
+    #phone{height:min(880px,calc(100dvh - 32px));border-radius:30px;border:1px solid #D0C3AA}
+  }
+  #phone{position:relative;width:100%;max-width:430px;height:100dvh;background:var(--paper);background-image:radial-gradient(circle at 92% -4%,rgba(178,58,42,.07),transparent 32%),radial-gradient(circle at -10% 46%,rgba(47,79,79,.06),transparent 36%);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 70px rgba(30,43,44,.20)}
+
+  /* top bar */
+  .topbar{flex:none;height:54px;display:flex;align-items:center;gap:8px;padding:0 14px;z-index:5}
+  .topbar .side{width:36px;height:36px;display:flex;align-items:center;justify-content:center;flex:none}
+  .topbar .back{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--ink);cursor:pointer;padding:0}
+  .topbar .back svg{width:18px;height:18px}
+  .topbar .back.home{border-color:#E4C9BC;color:var(--cinnabar);background:#FBEFE8}
+  .topbar .back.home svg{width:19px;height:19px}
+  .topbar .ttl{flex:1;text-align:center;font-family:var(--serif);font-size:16px;font-weight:700;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .seal{width:30px;height:30px;border-radius:8px;background:var(--cinnabar);color:#FBF5EA;display:grid;place-items:center;font-family:var(--serif);font-size:17px;font-weight:700;line-height:1;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22)}
+  .seal.sm{width:26px;height:26px;font-size:14px;border-radius:7px}
+  main{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 18px 30px;scrollbar-width:none;position:relative}
+  main::-webkit-scrollbar{display:none}
+  .tabbar{flex:none;display:flex;height:58px;border-top:1px solid var(--line);background:rgba(252,249,242,.96);backdrop-filter:blur(8px);padding-bottom:env(safe-area-inset-bottom)}
+  .tab{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--muted);cursor:pointer;letter-spacing:.05em}
+  .tab svg{width:21px;height:21px}
+  .tab.on{color:var(--cinnabar);font-weight:600}
+
+  /* type */
+  .kicker{font-size:11px;letter-spacing:.2em;color:var(--cinnabar);font-weight:700}
+  .serif{font-family:var(--serif)}
+  .muted{color:var(--muted)}
+  .tiny{font-size:11px;line-height:1.55}
+  .small{font-size:12px;line-height:1.6}
+  h1,h2,h3{font-family:var(--serif);margin:0;line-height:1.3}
+  p{margin:0}
+  .sep{height:1px;background:var(--line);margin:18px 0;border:0}
+
+  /* buttons */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:50px;padding:0 20px;border-radius:14px;font-size:15px;font-weight:600;cursor:pointer;border:1px solid transparent;letter-spacing:.04em;transition:transform .1s ease,opacity .2s ease;width:100%}
+  .btn:active{transform:scale(.985)}
+  .btn.primary{background:var(--ink);color:#F6F1E7}
+  .btn.cinnabar{background:var(--cinnabar);color:#FFF7EE}
+  .btn.ghost{background:transparent;border-color:#C9BEA9;color:var(--ink)}
+  .btn.soft{background:var(--paper2);color:var(--ink)}
+  .btn.sm{height:38px;padding:0 14px;font-size:13px;border-radius:11px;width:auto}
+  .btn[disabled]{opacity:.32;cursor:not-allowed;transform:none}
+  .btnrow{display:flex;gap:10px;margin-top:14px}
+  .linkbtn{border:0;background:none;padding:0;color:var(--muted);font-size:12px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-family:inherit}
+  .linkbtn.red{color:var(--cinnabar)}
+
+  /* cards */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+  /* AI 辅助表达（演示模式）：结果页示例文案卡 + 关于页 BYOK 演示输入 */
+  .llmcard{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:12px 14px}
+  .llmrow{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px}
+  .llmbadge{font-size:11px;line-height:1.5;color:var(--cinnabar);border:1px solid currentColor;border-radius:999px;padding:2px 9px;white-space:nowrap;flex:none}
+  .llmtext{font-size:14px;line-height:1.85;margin:2px 0 10px;color:var(--ink)}
+  .llmnote{font-size:12px;line-height:1.7;color:var(--muted)}
+  .field input.byokkey{height:44px;font-size:14px;font-weight:500;font-family:var(--sans);letter-spacing:0}
+  /* BYOK 真实调用（v0.5.0）：提供方/模型下拉、所问之事二级开关、二次确认框、内容编号 */
+  .field select.byokselect{width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;font-family:var(--sans);padding:0 12px;color:var(--ink);outline:none}
+  .field select.byokselect:focus-visible{outline:2.5px solid #2F6D8F;outline-offset:1px;border-color:var(--ink)}
+  .switchrow{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);cursor:pointer;font-weight:600;min-height:32px}
+  .switchrow input{width:18px;height:18px;accent-color:var(--ink);margin:0;flex:none}
+  .confirmbox{margin-top:10px;border:1px solid var(--cinnabar);border-radius:12px;background:#FCF3EF;padding:10px 12px;font-size:13px;line-height:1.6}
+  .confirmbox .tiny{margin-top:4px}
+  .aiid{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.06em}
+  .card.ink{background:var(--ink);color:#F2ECDF;border-color:var(--ink)}
+  .card.ink .muted{color:#B9B4A6}
+
+  /* home */
+  .hero{padding:22px 2px 6px;position:relative;overflow:hidden}
+  .hero::before{content:"";position:absolute;right:-78px;top:-48px;width:196px;height:196px;border-radius:50%;border:1px solid rgba(47,79,79,.12);box-shadow:0 0 0 26px rgba(47,79,79,.035),0 0 0 52px rgba(47,79,79,.022);pointer-events:none;z-index:0}
+  .hero > *{position:relative;z-index:1}
+  .hero .brandrow{display:flex;align-items:flex-end;gap:12px}
+  .hero .bigname{font-family:var(--serif);font-weight:700;font-size:52px;line-height:1;letter-spacing:.12em}
+  .hero .en{font-size:12px;letter-spacing:.34em;color:var(--muted);text-transform:uppercase;margin-top:10px}
+  .hero .slogan{font-family:var(--serif);font-size:17px;font-weight:600;letter-spacing:.08em;margin-top:18px}
+  .hero .lede{font-size:13px;color:var(--muted);margin-top:6px;max-width:20em}
+  .remind{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#F3E7D6;border:1px solid #E4CDB2;border-radius:14px;padding:11px 14px;margin:14px 0 2px;cursor:pointer;color:var(--ink);font-family:inherit}
+  .remind .dot{width:7px;height:7px;border-radius:50%;background:var(--cinnabar);flex:none;box-shadow:0 0 0 4px rgba(182,67,43,.15)}
+  .remind b{font-weight:600;font-size:13px}
+  .remind span{font-size:12px;color:var(--muted)}
+  .entries{margin-top:20px;display:flex;flex-direction:column;gap:14px}
+  .entry{position:relative;display:block;width:100%;text-align:left;border-radius:20px;padding:20px 18px 18px;border:1px solid var(--line);cursor:pointer;font-family:inherit;color:var(--ink);background:var(--card);overflow:hidden;transition:transform .12s ease,box-shadow .18s ease}
+  .entry:active{transform:scale(.99)}
+  .entry .num{font-size:11px;letter-spacing:.22em;font-weight:700;opacity:.85}
+  .entry .etitle{font-family:var(--serif);font-size:24px;font-weight:700;letter-spacing:.06em;margin-top:12px;line-height:1.2}
+  .entry .edesc{font-size:13px;margin-top:8px;opacity:.82;padding-right:44px;line-height:1.65}
+  .entry .arrow{position:absolute;right:16px;bottom:16px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center}
+  .entry .arrow svg{width:18px;height:18px}
+  .entry.face{background:linear-gradient(140deg,#FBF3E3 0%,#F2E4CB 100%);color:var(--ink);border-color:#DBC6A4}
+  .entry.face .num{color:var(--cinnabar)}
+  .entry.face .arrow{background:var(--cinnabar);color:#FFF6EE}
+  .entry.face .stamp{color:var(--cinnabar);opacity:.12}
+  .entry.hex{background:linear-gradient(140deg,#F2F4EC 0%,#DFE8DD 100%);color:var(--ink);border-color:#C0CDBB}
+  .entry.hex .num{color:var(--indigo)}
+  .entry.hex .arrow{background:var(--indigo);color:#F4EEE2}
+  .entry.hex .stamp{color:var(--indigo);opacity:.11}
+  .entry .stamp{position:absolute;right:14px;top:14px;font-family:var(--serif);font-size:40px;line-height:1;opacity:.13;font-weight:700}
+  .footnote{margin-top:22px;text-align:center;font-size:11px;color:var(--muted);line-height:1.7}
+
+  /* intro / text pages（v0.5.5：常规手机沿用标准字号与间距，与其它页面一致；矮屏收紧见 @media(max-height:720px)） */
+  .pagehead{padding:14px 2px 6px}
+  .pagehead .k{font-size:11px;letter-spacing:.2em;color:var(--cinnabar);font-weight:700}
+  .pagehead h1{font-size:30px;margin-top:10px;letter-spacing:.05em}
+  .pagehead .sub{color:var(--muted);font-size:13px;margin-top:8px}
+  .factrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0}
+  .fact{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 8px;text-align:center}
+  .fact b{display:block;font-family:var(--serif);font-size:17px;letter-spacing:.04em;line-height:1.4}
+  .fact span{display:block;font-size:11px;color:var(--muted);line-height:1.55;margin-top:2px}
+  .notebox{border-left:3px solid var(--cinnabar);padding:2px 0 2px 12px;color:var(--muted);font-size:12.5px;line-height:1.7;margin:16px 0}
+  .steps{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+  .steps li{display:flex;gap:12px;align-items:flex-start}
+  .steps .sn{font-family:var(--serif);font-size:14px;font-weight:700;color:var(--cinnabar);width:22px;flex:none;line-height:1.5}
+  .steps b{font-size:14px;font-weight:600;display:block}
+  .steps span{font-size:12.5px;color:var(--muted)}
+  .faceresult .pagehead h1{font-size:clamp(24px,7vw,30px)}
+  .faceintro .card{padding:16px}
+
+  /* quiz：常规屏保持标准选项高度（与其他页面按钮体量一致） */
+  .qmeta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-top:6px}
+  .bar{height:4px;border-radius:4px;background:#E5DCCB;overflow:hidden;margin:10px 0 22px}
+  .bar > i{display:block;height:100%;background:var(--cinnabar);border-radius:4px;transition:width .25s ease}
+  .qtitle{font-family:var(--serif);font-size:13px;letter-spacing:.12em;color:var(--muted);font-weight:600;line-height:1.6}
+  .qprompt{font-family:var(--serif);font-size:24px;font-weight:700;line-height:1.45;margin:8px 0 20px;letter-spacing:.02em}
+  .opts{display:flex;flex-direction:column;gap:10px}
+  .opt{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:15px 15px;font-size:15px;color:var(--ink);cursor:pointer;line-height:1.4;transition:border-color .15s ease,background .15s ease}
+  .opt .dot{width:18px;height:18px;border-radius:50%;border:1.5px solid #BDB29C;flex:none;display:grid;place-items:center;transition:all .15s ease}
+  .opt.on{border-color:var(--ink);background:#FBF5EA;box-shadow:inset 0 0 0 1px var(--ink)}
+  .opt.on .dot{border-color:var(--ink);background:var(--ink)}
+  .opt.on .dot::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--paper)}
+  .opt.skip{color:var(--muted);border-style:dashed;background:transparent}
+  .opt.skip.on{border-style:solid;color:var(--ink)}
+  .quiznav{display:flex;gap:10px;margin-top:24px;align-items:center}
+  .quiznav .prev{flex:none;width:50px;padding:0}
+  .quiznav .prev svg{width:20px;height:20px;display:block}
+  .quiznav .next{flex:1}
+  .quizhint{text-align:center;margin-top:12px}
+
+  /* forms */
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:7px;letter-spacing:.04em}
+  .field input{width:100%;height:56px;border-radius:15px;border:1px solid var(--line);background:var(--card);font-size:24px;font-weight:700;padding:0 16px;color:var(--ink);font-family:var(--serif);outline:none;letter-spacing:.04em}
+  .field input:focus{border-color:var(--ink)}
+  .field.err input{border-color:var(--cinnabar);background:#FCF3EF}
+  .field .msg{font-size:12px;margin-top:6px;color:var(--muted)}
+  .field.err .msg{color:var(--cinnabar)}
+  .field{min-width:0}
+  .field input{max-width:100%;min-width:0}
+  .field input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;font-size:15px;font-weight:600;font-family:var(--sans);height:48px;padding:0 12px;line-height:46px;text-align:left}
+  .field input[type=datetime-local]::-webkit-date-and-time-value{text-align:left;min-height:0}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .pills{display:flex;flex-wrap:wrap;gap:8px}
+  .pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 15px;font-size:13px;cursor:pointer;color:var(--ink);transition:all .15s ease;line-height:1.4}
+  .pill.on{background:var(--ink);color:#F6F1E7;border-color:var(--ink)}
+  .sectlabel{font-size:12px;color:var(--muted);letter-spacing:.08em;margin:22px 0 10px;display:flex;justify-content:space-between;align-items:center}
+  .cta{margin-top:24px}
+  .cta .btn{width:100%}
+  .readout{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:4px 16px;margin-top:14px}
+  .readout .r{display:flex;justify-content:space-between;align-items:baseline;padding:11px 0;border-bottom:1px dashed #E6DDCB;font-size:13px}
+  .readout .r:last-child{border-bottom:0}
+  .readout .r span{color:var(--muted)}
+  .readout .r b{font-family:var(--serif);font-size:15px;letter-spacing:.03em}
+  .readout .r b.red{color:var(--cinnabar)}
+  .center{text-align:center}
+  /* cast gate (三不占) */
+  .gatecard{padding:6px 16px}
+  .gate-item{display:flex;gap:11px;align-items:flex-start;padding:12px 0;border-bottom:1px dashed #E6DDCB}
+  .gate-item:last-child{border-bottom:0}
+  .gate-item .gi-no{flex:none;width:24px;height:24px;border-radius:50%;border:1px solid var(--cinnabar);color:var(--cinnabar);font-family:var(--serif);font-weight:700;font-size:13px;display:grid;place-items:center;line-height:1;margin-top:1px}
+  .gate-item b{display:block;font-family:var(--serif);font-size:16px;font-weight:700;letter-spacing:.04em;line-height:1.4}
+  .gate-item span{display:block;font-size:12.5px;color:var(--muted);line-height:1.7;margin-top:2px}
+  /* 起卦之前（v0.5.4）：顶栏已显示「起卦之前」，页内不渲染重复大标题（保留 sr-only h1 语义）；
+     三不占左右三等栏平铺铺满整行（页左右 clamp 留白），整页按可用高度纵向分布，矮屏收紧见文末 */
+  .gatepage{min-height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:0 clamp(5px,2vw,8px)}
+  .gatehead{padding:10px 2px 0}
+  .gatehead .sub{font-size:13px;margin-top:0;line-height:1.6}
+  .gate-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .gate-tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 6px 11px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;min-width:0}
+  .gate-tile .gi-no{width:24px;height:24px;border-radius:50%;border:1px solid var(--cinnabar);color:var(--cinnabar);font-family:var(--serif);font-weight:700;font-size:13px;display:grid;place-items:center;line-height:1;flex:none}
+  .gate-tile b{font-family:var(--serif);font-size:clamp(13px,4vw,15px);font-weight:700;letter-spacing:.02em;line-height:1.35;white-space:nowrap}
+  .gate-tile span:last-child{font-size:clamp(11px,3.2vw,12px);color:var(--muted);line-height:1.55}
+  .gate-form .gate-label{margin:0 0 8px}
+  .gate-form .gate-hint{margin-top:6px}
+  .opt.gate-ack{margin-top:10px;padding:12px 14px;font-size:clamp(12.5px,3.8vw,14px);line-height:1.45;border-radius:15px}
+  .gate-actions{display:flex;flex-direction:column}
+  .gate-cta{margin-top:0}
+  .gate-foot{text-align:center;margin-top:8px}
+  .gate-foot .linkbtn{font-size:12.5px}
+  .disclaimerline.gate-disc{margin-top:8px;padding-top:8px;font-size:11px;line-height:1.55;text-align:center}
+
+  /* 矮屏手机（≤720 高，如 375×667 / 360×640）：面相三视图自适应收紧，保持一屏可读可点 */
+  @media (max-height:720px){
+    .faceintro .pagehead{padding:10px 2px 2px}
+    .faceintro .pagehead h1{font-size:28px;margin-top:6px}
+    .faceintro .pagehead .sub{margin-top:6px}
+    .faceintro .factrow{gap:6px;margin:12px 0}
+    .faceintro .fact{padding:8px 4px;border-radius:12px}
+    .faceintro .fact b{font-size:16px}
+    .faceintro .fact span{font-size:10.5px;line-height:1.45;margin-top:1px}
+    .faceintro .card{padding:12px 14px}
+    .faceintro .steps{margin-top:8px;gap:8px}
+    .faceintro .steps li{gap:10px}
+    .faceintro .steps .sn{font-size:13px;width:20px}
+    .faceintro .steps b{font-size:13.5px}
+    .faceintro .steps span{font-size:12px;line-height:1.6}
+    .faceintro .notebox{margin:8px 0;font-size:12px;line-height:1.6;padding:1px 0 1px 10px}
+    .faceintro .btnrow{margin-top:8px}
+    .qmeta{margin-top:2px}
+    .bar{margin:8px 0 12px}
+    .qtitle{line-height:1.5}
+    .qprompt{font-size:clamp(20px,5.6vw,24px);line-height:1.4;margin:6px 0 12px}
+    .opts{gap:8px}
+    .opt{padding:11px 13px}
+    .quiznav{margin-top:12px}
+    .quizhint{margin-top:6px;font-size:10.5px;line-height:1.45}
+  }
+
+  @media (max-height:600px){
+    .gatepage{gap:5px}
+    .gatehead{padding-top:6px}
+    .gatehead .sub{margin-top:0;font-size:12px}
+    .gate-tile{padding:6px 4px 7px;gap:3px}
+    .gate-tile .gi-no{width:21px;height:21px;font-size:12px}
+    .gate-form .gate-label{font-size:11px;letter-spacing:.02em}
+    .gate-form .gate-hint{margin-top:4px}
+    .opt.gate-ack{padding:7px 10px;margin-top:8px;font-size:12px;gap:8px}
+    .gate-foot{margin-top:6px}
+    .disclaimerline.gate-disc{margin-top:6px;padding-top:6px}
+    /* 面相 H5：更矮屏（≤600 高）进一步收紧，问卷保持一屏可答（含跳过项与下一题） */
+    .faceintro .pagehead{padding-top:6px}
+    .faceintro .pagehead h1{font-size:22px;margin-top:3px}
+    .faceintro .pagehead .sub{margin-top:3px;font-size:12px}
+    .faceintro .factrow{margin:6px 0}
+    .faceintro .fact{padding:6px 3px}
+    .faceintro .fact b{font-size:14.5px}
+    .faceintro .fact span{font-size:10px}
+    .faceintro .card{padding:10px 12px}
+    .faceintro .kicker{font-size:10px}
+    .faceintro .steps{margin-top:4px;gap:5px}
+    .faceintro .steps .sn{font-size:12px;width:18px}
+    .faceintro .steps b{font-size:12.5px}
+    .faceintro .steps span{font-size:11px;line-height:1.5}
+    .faceintro .notebox{margin:5px 0;font-size:11px;line-height:1.5}
+    .faceintro .btn{height:46px}
+    .qmeta{margin-top:0;font-size:11.5px}
+    .bar{margin:6px 0 8px}
+    .qtitle{font-size:12px}
+    .qprompt{font-size:18px;line-height:1.35;margin:4px 0 8px}
+    .opts{gap:6px}
+    .opt{padding:8px 11px;font-size:14px}
+    .quiznav{margin-top:8px}
+    .quiznav .btn{height:46px}
+    .quizhint{margin-top:4px;font-size:10px;line-height:1.4}
+  }
+
+  /* hexagram drawing */
+  .hexfig{display:flex;flex-direction:column;align-items:center;gap:5px}
+  .yao{position:relative;display:flex;height:7px;width:62px;gap:0;flex:none}
+  .yao i{display:block;height:100%;background:var(--ink);border-radius:2px}
+  .yao.yang i{width:100%}
+  .yao.yin i{width:42%}
+  .yao.yin i:first-child{margin-right:16%}
+  .yao.moving i{background:var(--cinnabar)}
+  .yao .mk{position:absolute;left:calc(100% + 7px);top:50%;transform:translateY(-50%);font-size:10px;line-height:1;color:var(--cinnabar);font-family:var(--serif);white-space:nowrap}
+  .hexbig{padding:6px 0 2px;position:relative}
+  .hexbig .yao{height:9px;width:84px}
+  .hexbig .hexfig{gap:7px}
+  .hexcaption{text-align:center;margin-top:12px}
+  .hexcaption .hn{font-family:var(--serif);font-size:34px;font-weight:700;letter-spacing:.1em;line-height:1.2}
+  .hexcaption .hs{font-size:12px;color:var(--muted);letter-spacing:.2em;margin-top:6px}
+
+  .triad{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:16px 6px 14px;background:var(--card);border:1px solid var(--line);border-radius:18px;margin-top:16px}
+  .triad .col{display:flex;flex-direction:column;align-items:center;gap:8px;position:relative}
+  .triad .col .role{font-size:10px;letter-spacing:.18em;color:var(--muted);font-weight:600}
+  .triad .yao{width:48px;height:6px}
+  .triad .yao.yin i:first-child{margin-right:12%}
+  .triad .yao .mk{display:none}
+  .triad .hname{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:.04em;line-height:1.25;text-align:center}
+  .triad .hsub{font-size:10.5px;color:var(--muted);text-align:center;line-height:1.45}
+  .triad .arrowmid{position:absolute;top:50%;color:#C6BBA6;font-size:12px;left:-9px;transform:translateY(-50%)}
+
+  /* result page */
+  .rhero{padding:16px 0 4px;text-align:center}
+  .rhero .rk{font-size:11px;letter-spacing:.22em;color:var(--cinnabar);font-weight:700}
+  .relcard{margin-top:16px;border-radius:20px;background:var(--ink);color:#F3EDE0;padding:18px 18px 16px;position:relative;overflow:hidden}
+  .relcard .lab{font-size:11px;letter-spacing:.2em;color:#B7B0A0;font-weight:600}
+  .relcard .rel{font-family:var(--serif);font-size:32px;font-weight:700;letter-spacing:.12em;margin-top:6px;line-height:1.15}
+  .relcard .rel small{font-size:13px;letter-spacing:.08em;font-weight:400;color:#D8CFBC;margin-left:8px;font-family:var(--sans)}
+  .relcard .onedesc{font-size:13px;color:#D9D2C1;margin-top:8px;line-height:1.65}
+  .relcard .reltags{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+  .relcard .reltag{font-size:11px;font-weight:600;letter-spacing:.04em;border-radius:999px;padding:4px 12px;color:#F3EDE0;background:rgba(243,237,224,.14);border:1px solid rgba(243,237,224,.28)}
+  .relcard .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+  .relcard .chip{font-size:11px;border:1px solid rgba(243,237,224,.24);border-radius:999px;padding:4px 10px;color:#E9E1D0}
+  .relcard .rope{position:absolute;right:-26px;top:-26px;width:110px;height:110px;border-radius:50%;border:1px solid rgba(243,237,224,.13)}
+  .relcard .rope2{position:absolute;right:-4px;top:-4px;width:64px;height:64px;border-radius:50%;border:1px solid rgba(182,67,43,.55)}
+
+  .sec{margin-top:22px}
+  .sec .sh{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .sec .sh .no{font-family:var(--serif);font-size:12px;font-weight:700;color:var(--cinnabar);letter-spacing:.1em}
+  .sec .sh h3{font-size:17px;letter-spacing:.06em;font-weight:700}
+  .sec .sh .line{flex:1;height:1px;background:var(--line)}
+  .points{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px}
+  .points li{display:flex;gap:11px;align-items:flex-start;font-size:14px;line-height:1.7}
+  .points li .bull{width:6px;height:6px;border-radius:50%;background:var(--cinnabar);flex:none;margin-top:8px}
+  .points li b{font-weight:600}
+  .glosstip{margin-top:14px;background:var(--paper2);border-radius:14px;padding:12px 14px;font-size:12.5px;color:#4B4A43;line-height:1.7}
+  .glosstip b{color:var(--ink)}
+
+  details.fold{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:0 14px;margin-top:10px}
+  details.fold summary{list-style:none;cursor:pointer;padding:13px 0;font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:10px;letter-spacing:.02em}
+  details.fold summary::-webkit-details-marker{display:none}
+  details.fold summary .chev{color:var(--muted);font-size:11px;transition:transform .2s ease;flex:none}
+  details.fold[open] summary .chev{transform:rotate(180deg)}
+  details.fold .fbody{padding:0 0 14px;border-top:1px dashed #E7DECC;padding-top:12px;font-size:13px;line-height:1.8;color:#3C4446}
+  details.fold .fbody p+p{margin-top:10px}
+  details.fold .fbody .quote{font-family:var(--serif);color:var(--ink)}
+  .trace{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+  .trace li{font-size:12.5px;line-height:1.7;padding-left:22px;position:relative;color:#3C4446}
+  .trace li::before{content:attr(data-i);position:absolute;left:0;top:1px;font-family:var(--serif);font-weight:700;font-size:11px;color:var(--cinnabar);width:16px;height:16px;border:1px solid #E3C9BF;border-radius:50%;display:grid;place-items:center;line-height:1}
+  .trace li b{font-weight:600;color:var(--ink)}
+  .disclaimerline{font-size:11px;color:var(--muted);line-height:1.7;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+
+  .srcbtn{border:0;background:none;padding:0;color:var(--cinnabar);font-size:11px;cursor:pointer;letter-spacing:.04em;flex:none;font-family:inherit;text-decoration:underline;text-underline-offset:2px}
+  .srcnote{margin-top:5px;font-size:11.5px;color:var(--muted);background:var(--paper2);border-radius:9px;padding:8px 10px;line-height:1.65;display:none}
+  .srcnote.open{display:block}
+  .itemrow{padding:12px 0;border-bottom:1px dashed #E7DECC}
+  .itemrow:last-child{border-bottom:0}
+  .itemrow .t{font-size:14px;line-height:1.75}
+  .itemrow .meta{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+  .itemrow .qtag{font-size:11px;color:var(--muted)}
+
+  .verdict{font-family:var(--serif);font-size:19px;font-weight:700;letter-spacing:.04em;line-height:1.5}
+  .noteself{font-size:12.5px;color:var(--muted);line-height:1.7;margin-top:6px}
+
+  /* records */
+  .rhead{display:flex;align-items:baseline;justify-content:space-between;padding:18px 2px 4px}
+  .rhead h1{font-size:28px;letter-spacing:.06em}
+  .filters{display:flex;gap:8px;margin:14px 0 14px;align-items:center}
+  .filters .pill{padding:6px 14px;font-size:12.5px}
+  .filters .grow{flex:1}
+  .reclist{display:flex;flex-direction:column;gap:12px}
+  .rec{position:relative;display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px 16px 14px;cursor:pointer;font-family:inherit;color:var(--ink)}
+  .rec.due{border-color:#E2B7A6;background:#FDF6EF}
+  .rec .rtop{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+  .rec .rkind{font-size:10px;letter-spacing:.14em;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--paper2);color:#57524A}
+  .rec .rkind.face{background:#E7EDE8;color:#33594A}
+  .rec .rkind.hex{background:#F2E6DA;color:#8A4E33}
+  .rec .rdate{font-size:11px;color:var(--muted);margin-left:auto}
+  .rec .rtitle{font-family:var(--serif);font-size:19px;font-weight:700;letter-spacing:.04em;line-height:1.35}
+  .rec .rsum{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.6;padding-right:30px}
+  .rec .rfoot{display:flex;align-items:center;gap:8px;margin-top:11px;font-size:11.5px;color:var(--muted)}
+  .rec .dueTag{font-size:10.5px;color:var(--cinnabar);font-weight:600;border:1px solid #E4B9A8;border-radius:999px;padding:2px 8px;background:#FBF0E8}
+  .rec .fbTag{font-size:10.5px;color:#33594A;border:1px solid #BFD2C5;border-radius:999px;padding:2px 8px;background:#F0F5F1}
+  .rec .del{position:absolute;right:10px;bottom:10px;width:30px;height:30px;border-radius:9px;border:0;background:transparent;color:#B3AA99;display:grid;place-items:center;cursor:pointer}
+  .rec .del svg{width:16px;height:16px}
+  .empty{text-align:center;padding:54px 20px 40px;color:var(--muted)}
+  .empty .ic{width:64px;height:64px;border-radius:50%;border:1px dashed #CDBFA6;display:grid;place-items:center;margin:0 auto 16px;font-family:var(--serif);font-size:24px;color:#B7A98F}
+  .empty b{display:block;font-family:var(--serif);font-size:17px;color:var(--ink);margin-bottom:6px;font-weight:600}
+  .empty p{font-size:12.5px;line-height:1.7;max-width:16em;margin:0 auto}
+  .empty .btn{margin-top:18px;width:auto;padding:0 22px}
+
+  /* feedback */
+  .fbcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:20px}
+  .fbcard h3{font-size:16px;letter-spacing:.04em}
+  .fbcard .fbopts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .fbcard textarea{width:100%;margin-top:12px;border:1px solid var(--line);border-radius:12px;background:#FFFDF8;min-height:64px;padding:10px 12px;font-family:inherit;font-size:13px;color:var(--ink);resize:none;outline:none;line-height:1.6}
+  .fbcard textarea:focus{border-color:var(--ink)}
+  .fbsaved{font-size:12px;color:var(--green);margin-top:10px;display:none}
+  .fbsaved.show{display:block}
+
+  /* about */
+  .abouthero{padding:26px 0 6px;text-align:center}
+  .abouthero .bigseal{width:58px;height:58px;border-radius:16px;font-size:32px;margin:0 auto 14px}
+  .abouthero h1{font-size:32px;letter-spacing:.14em}
+  .abouthero .en{font-size:11px;letter-spacing:.34em;color:var(--muted);margin-top:8px}
+  .abouthero .sl{font-family:var(--serif);font-size:14px;letter-spacing:.1em;margin-top:14px;color:#454C4E}
+  .aboutsec{margin-top:20px}
+  .aboutsec h3{font-size:15px;letter-spacing:.06em;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .aboutsec h3::before{content:"";width:4px;height:14px;border-radius:2px;background:var(--cinnabar);display:inline-block}
+  .aboutsec p,.aboutsec li{font-size:13px;line-height:1.8;color:#444B4D}
+  .aboutsec ul{margin:0;padding-left:18px}
+  .aboutsec .verrow{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding:8px 0;border-bottom:1px dashed #E6DDCB}
+  .legallinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .legallinks .btn{height:36px;padding:0 14px;font-size:12.5px;border-radius:10px}
+  #modal .sheet.legal{max-height:88%;overflow:hidden;display:flex;flex-direction:column}
+  #modal .sheet.legal .sheetbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 2px 6px}
+  .legallead{font-size:13px;line-height:1.75;color:var(--ink);margin-top:10px;padding:9px 12px;border-radius:10px;background:var(--paper2)}
+  .legalsec{margin-top:14px}
+  .legalsec h4{font-size:13.5px;margin-bottom:5px;color:var(--ink)}
+  .legalsec p{font-size:12.5px;line-height:1.8;color:#444B4D;margin:0 0 4px}
+  .legaltabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;padding-top:12px;border-top:1px dashed var(--line)}
+
+  /* modal / sheet */
+  #modal{position:absolute;inset:0;z-index:50;display:none}
+  #modal.open{display:block}
+  #modal .backdrop{position:absolute;inset:0;background:rgba(24,31,34,.46);backdrop-filter:blur(2px);animation:fade .18s ease}
+  #modal .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--paper);border-radius:24px 24px 0 0;padding:10px 20px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -14px 40px rgba(0,0,0,.18);animation:up .22s ease}
+  #modal .grab{width:38px;height:4px;border-radius:4px;background:#D3C8B3;margin:0 auto 16px}
+  #modal h3{font-size:19px;letter-spacing:.04em;text-align:center}
+  #modal .msub{font-size:12.5px;color:var(--muted);text-align:center;margin-top:6px;line-height:1.65}
+  #modal .sheetopts{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+  .sheetopt{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 15px;font-size:14px;cursor:pointer;color:var(--ink);font-family:inherit;text-align:left}
+  .sheetopt b{font-weight:600}
+  .sheetopt span{font-size:11.5px;color:var(--muted)}
+  .sheetopt:active{background:#F3EBDD}
+  #modal .cancel{width:100%;margin-top:10px;background:transparent;border:0;color:var(--muted);font-size:13px;height:42px;cursor:pointer}
+  #modal .sheet .btnrow{margin-top:4px}
+  #modal .confirm-t{font-family:var(--serif);font-size:19px;text-align:center;font-weight:700}
+  #modal .confirm-d{font-size:13px;color:var(--muted);text-align:center;line-height:1.7;margin-top:8px}
+  @keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+
+  /* age gate */
+  #gate{position:absolute;inset:0;z-index:60;background:var(--paper);display:none;flex-direction:column;justify-content:center;padding:34px 28px;text-align:center}
+  #gate.open{display:flex}
+  #gate .gseal{width:54px;height:54px;border-radius:15px;font-size:29px;margin:0 auto 20px}
+  #gate h2{font-size:26px;letter-spacing:.08em}
+  #gate .gtxt{font-size:13.5px;color:var(--muted);line-height:1.8;margin:14px auto 0;max-width:19em}
+  /* 入口按钮按文案收缩，不再通栏撑满 */
+  #gate .btn{width:auto;margin-top:10px;height:46px;padding:0 30px;font-size:14.5px}
+  #gate .gbtns{margin-top:26px}
+  #gate .gno{margin-top:8px;background:none;border:0;color:var(--muted);font-size:12.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+  #gate .gdeny{display:none;font-size:13.5px;color:var(--muted);line-height:1.8}
+  #gate.denied .gmain{display:none}
+  #gate.denied .gdeny{display:block}
+  .field input.matter{font-size:15px;font-weight:600;font-family:var(--sans);height:48px;letter-spacing:0}
+
+  /* toast */
+  /* toast：浅色半透明（宣纸底 + 模糊），不再用黑底；放在顶部（顶栏下方）不遮底部按钮 */
+  #toast{position:absolute;left:50%;top:64px;transform:translate(-50%,-8px);background:rgba(245,239,225,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);font-size:12.5px;font-weight:500;padding:8px 16px;border-radius:999px;border:1px solid rgba(220,207,182,.85);box-shadow:0 6px 20px rgba(30,43,44,.10);opacity:0;pointer-events:none;transition:all .22s ease;z-index:80;white-space:nowrap;letter-spacing:.03em;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  .fadein{animation:fadein .22s ease}
+  @keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  /* react additions */
+  .viewfade{animation:fadein .22s ease}
+  .pagehead .sub b{font-weight:600;color:var(--ink)}
+  .gatecard .gate-item:first-child{padding-top:6px}
+  .skipnote{font-size:12px;color:var(--muted);line-height:1.7;margin-top:10px}
+  .opt .chk{width:18px;height:18px;border-radius:5px;border:1.5px solid #BDB29C;flex:none;display:grid;place-items:center}
+  .opt.on .chk{border-color:var(--ink);background:var(--ink);color:var(--paper);font-size:12px;line-height:1}
+  .textarea-note{width:100%;margin-top:12px;border:1px solid var(--line);border-radius:12px;background:#FFFDF8;min-height:64px;padding:10px 12px;font-family:inherit;font-size:13px;color:var(--ink);resize:none;outline:none;line-height:1.6}
+  .textarea-note:focus{border-color:var(--ink)}
+  .rec-detail-matter{margin-top:10px}
+
+  /* ===== 无障碍：跳到主内容 ===== */
+  .skiplink{position:absolute;left:12px;top:-60px;z-index:200;background:var(--ink);color:var(--paper);font-size:13px;padding:10px 14px;border-radius:10px;text-decoration:none;transition:top .15s ease}
+  .skiplink:focus{top:12px;outline:2px solid var(--cinnabar);outline-offset:2px}
+  /* 仅供读屏器读取的标签文字（视觉上不可见） */
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+  /* ===== 无障碍：键盘焦点可见（:focus-visible 不打扰鼠标/触摸） ===== */
+  :focus{outline:none}
+  :focus-visible{outline:2.5px solid #2F6D8F;outline-offset:2px;border-radius:6px}
+  .btn:focus-visible,.entry:focus-visible,.opt:focus-visible,.rec:focus-visible,.sheetopt:focus-visible,.pill:focus-visible,.topbar .back:focus-visible,.tab:focus-visible,.gno:focus-visible,.linkbtn:focus-visible,.srcbtn:focus-visible{outline:2.5px solid #2F6D8F;outline-offset:2px}
+  #modal .sheetx:focus-visible{outline:2.5px solid #2F6D8F;outline-offset:2px;border-radius:50%}
+  .field input:focus-visible,.textarea-note:focus-visible,input:focus-visible,textarea:focus-visible{outline:2.5px solid #2F6D8F;outline-offset:1px;border-color:var(--ink)}
+  details.fold summary:focus-visible{outline:2.5px solid #2F6D8F;outline-offset:-2px;border-radius:10px}
+  #modal .sheet:focus-visible,#gate:focus-visible,main:focus-visible{outline:none}
+  @media (forced-colors: active){
+    :focus-visible{outline:3px solid Highlight}
+    .btn,.entry,.opt,.rec,.sheetopt,.pill, #modal .sheetx{border:1px solid ButtonText}
+  }
+
+  /* ===== 无障碍：尊重「减少动态效果」 ===== */
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
+    #toast{transition:none}
+    #modal .sheet,#modal .backdrop,.fadein,.viewfade{animation:none}
+    .btn:active,.entry:active{transform:none}
+  }
+
+  /* ===== 出处标注（结果页 / 记录详情） ===== */
+  .srcline{font-size:11px;color:var(--muted);line-height:1.7;margin-top:12px}
+  .srcline code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;background:var(--paper2);border-radius:5px;padding:1px 5px;color:#4B4A43}
+
+  /* ===== 关于页：来源登记 ===== */
+  .srclist{display:flex;flex-direction:column;gap:10px}
+  .srcitem{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 13px}
+  .srcitem .srctop{display:flex;align-items:center;gap:8px;justify-content:space-between}
+  .srcitem .srctop code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;color:var(--muted)}
+  .srcitem .srckind{font-size:10.5px;font-weight:600;letter-spacing:.06em;border-radius:999px;padding:2px 9px;border:1px solid var(--line);color:var(--muted);background:var(--paper)}
+  .srcitem .srckind.classic{color:#7A3B12;border-color:#E4CDB2;background:#F6EAD9}
+  .srcitem .srckind.orig{color:var(--indigo);border-color:#C9D6D4;background:#EDF3F2}
+  .srcitem .srckind.rule{color:var(--green);border-color:#C4D8CE;background:#EDF4F0}
+  .srcitem .srctitle{font-family:var(--serif);font-size:14px;font-weight:700;margin-top:7px;line-height:1.5}
+  .srcitem .srcmeta{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.6;word-break:break-all}
+  .srcitem .srcmeta a{color:var(--indigo)}
+  .srcitem .srcnote2{font-size:12px;color:#444B4D;line-height:1.7;margin-top:5px}
+
+  /* ===== 分享卡面板（底部弹层内的预览与按钮） ===== */
+  #modal .sheet.share{max-height:92%;overflow:hidden;display:flex;flex-direction:column}
+  #modal .sheet.share .sheetbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+  #modal .sheet.share .sheetbody::-webkit-scrollbar{display:none}
+  #modal .sheetx{position:absolute;top:8px;right:10px;width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;padding:0;z-index:2}
+  #modal .sheetx svg{width:20px;height:20px;display:block}
+  #modal .sheetx:active{background:var(--paper2);color:var(--ink)}
+  #modal .shareprev{margin-top:14px;display:flex;justify-content:center}
+  #modal .shareprev img{width:min(74%,39vh);height:auto;max-height:52vh;border-radius:14px;border:1px solid var(--line);box-shadow:0 10px 30px rgba(30,43,44,.16);display:block;background:#F5EFE1}
+  #modal .sharewait{width:min(74%,39vh);min-height:210px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12.5px;color:var(--muted);border:1px dashed var(--line);border-radius:14px;padding:16px;line-height:1.7}
+  /* 按钮行与分享卡等宽（不超出卡片左右两边），按钮按文案紧凑排布 */
+  #modal .sheet.share .btnrow{margin-top:12px;margin-left:auto;margin-right:auto;justify-content:center;gap:10px;max-width:min(74%,39vh)}
+  #modal .sheet.share .btnrow .btn{flex:1 1 0;width:auto;min-width:0;max-width:132px;height:44px;padding:0 16px;font-size:14px;border-radius:12px}
+
+/* ===== 岁序观察（v0.6.0 实现；原 design/src/sui.css 已并入此处） ===== */
+/* 首页第三张入口卡：其三 · 观时（赭黄，区别于「观人」的宣纸红与「问事」的青绿） */
+.entry.time{background:linear-gradient(140deg,#F8EEDA 0%,#EBD9B4 100%);color:var(--ink);border-color:#D5BC8B}
+.entry.time .num{color:#8A5A1E}
+.entry.time .arrow{background:#8A5A1E;color:#FFF6E8}
+.entry.time .stamp{color:#8A5A1E;opacity:.13}
+
+.yearpage{min-height:100%;display:flex;flex-direction:column}
+/* 今日岁序主卡（深色，与结果页体用卡同一语言） */
+.suihero{background:var(--ink);color:#F3EDE0;border-radius:20px;padding:16px 16px 14px;position:relative;overflow:hidden;margin-top:6px}
+.suihero .sk{font-size:11px;letter-spacing:.16em;color:#B7B0A0;font-weight:600}
+.suihero .sui3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.suihero .sui3 b{display:block;font-family:var(--serif);font-size:clamp(24px,7.6vw,30px);font-weight:700;letter-spacing:.06em;line-height:1.2}
+.suihero .sui3 span{display:block;font-size:11px;color:#D8CFBC;margin-top:4px}
+.suihero .suiline{margin-top:12px;padding-top:10px;border-top:1px dashed rgba(243,237,224,.22);font-size:12px;color:#D9D2C1;line-height:1.6}
+.suihero .rope{position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;border:1px solid rgba(243,237,224,.13);pointer-events:none}
+
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.chips .chip{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:#4B4A43;background:var(--card);line-height:1.6}
+.chips .chip b{font-family:var(--serif);color:var(--ink);font-weight:700}
+
+.suibox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:13px 16px;margin-top:10px}
+.suibox h4{margin:0;font-family:var(--serif);font-size:16px;letter-spacing:.05em;line-height:1.4}
+.suibox p{font-size:12.5px;color:#444B4D;line-height:1.78;margin-top:6px}
+.suibox p:first-child{margin-top:0}
+.suibox .srcline{margin-top:8px}
+
+/* 出生年输入与结果 */
+.suiinput{margin-top:4px}
+.field input.suiyear{font-size:20px;height:48px;letter-spacing:.08em}
+.suires{margin-top:10px;background:var(--paper2);border-radius:14px;padding:10px 12px;font-size:12.5px;line-height:1.75;color:#3C4446}
+.suires b{font-family:var(--serif);font-size:16px;color:var(--ink);letter-spacing:.04em}
+.suires .rel{display:inline-block;margin-top:4px;font-size:11px;font-weight:700;letter-spacing:.04em;border-radius:999px;padding:2px 10px;border:1px solid var(--cinnabar);color:var(--cinnabar);background:#FBF0E8}
+
+/* 二十四节气网格 */
+.termgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:12px}
+.termgrid .tm{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 4px 7px;text-align:center}
+.termgrid .tm b{display:block;font-family:var(--serif);font-size:clamp(13px,4vw,15px);letter-spacing:.04em;line-height:1.3;white-space:nowrap}
+.termgrid .tm span{display:block;font-size:10.5px;color:var(--muted);margin-top:2px;white-space:nowrap}
+.termgrid .tm.past{opacity:.5}
+.termgrid .tm.now{border-color:var(--cinnabar);background:#FBF3EC;box-shadow:inset 0 0 0 1px var(--cinnabar)}
+.termgrid .tm.now b{color:var(--cinnabar)}
+.termgrid .tm b i{font-style:normal;font-size:9px;color:var(--muted);margin-left:1px;vertical-align:.5em;font-family:var(--sans)}
+.termlegend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:11px;color:var(--muted)}
+.termlegend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:0;background:var(--paper2);border:1px solid var(--line)}
+.termlegend .now i{background:#FBF3EC;border-color:var(--cinnabar)}
+.termlegend .past i{opacity:.45}
+
+/* 年度复盘 */
+.yearstat{display:flex;gap:7px;margin-top:10px}
+.yearstat .ys{flex:1;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center}
+.yearstat .ys b{display:block;font-family:var(--serif);font-size:19px;line-height:1.3}
+.yearstat .ys span{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+.yrow{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:10px;cursor:pointer;font-family:inherit;color:var(--ink);transition:transform .12s ease}
+.yrow:active{transform:scale(.99)}
+.yrow .ytop{display:flex;align-items:center;gap:8px}
+.yrow .rkind{font-size:10px;letter-spacing:.14em;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--paper2);color:#57524A}
+.yrow .rkind.face{background:#E7EDE8;color:#33594A}
+.yrow .rkind.hex{background:#F2E6DA;color:#8A4E33}
+.yrow .ydate{font-size:11px;color:var(--muted);margin-left:auto}
+.yrow .ytitle{font-family:var(--serif);font-size:16px;font-weight:700;margin-top:6px;line-height:1.35;letter-spacing:.03em}
+.yrow .ysum{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.6}
+
+/* 矮屏收紧（岁序观察，与面相三视图同一策略：常规屏标准尺码，矮屏才收紧） */
+@media (max-height:720px){
+  .yearintro .pagehead{padding:10px 2px 2px}
+  .yearintro .pagehead h1{font-size:28px;margin-top:6px}
+  .yearintro .factrow{gap:6px;margin:12px 0}
+  .yearintro .card{padding:12px 14px}
+  .yearintro .steps{margin-top:8px;gap:8px}
+  .yearintro .notebox{margin:8px 0;font-size:12px;line-height:1.6}
+  .yearintro .btn{height:46px}
+  .suihero{padding:13px 14px 12px}
+  .suihero .sui3{margin-top:9px}
+  .suibox{padding:11px 14px}
+  .termgrid{gap:6px}
+  .termgrid .tm{padding:6px 3px 6px}
+}
+@media (max-height:600px){
+  .suihero{padding:11px 13px 10px}
+  .suihero .sui3 b{font-size:24px}
+  .suibox p{font-size:12px;line-height:1.7}
+  .termgrid .tm b{font-size:13px}
+  .yearintro .steps b{font-size:13px}
+  .yearintro .steps span{font-size:11.5px;line-height:1.5}
+}
+
+/* ============ 2. 交互稿外壳（不属于产品样式，不要拷贝进 src/） ============ */
+  /* ===== 交互稿外壳（不属于产品样式；实现时不要拷贝到 src/styles/app.css） ===== */
+  html,body{height:100%}
+  body{display:flex;flex-direction:column;height:100dvh;min-height:0;overflow:hidden;background:#E5DBC7;padding:0;align-items:stretch;justify-content:flex-start}
+  @media(min-width:560px){ body{padding:0;background:#E5DBC7;align-items:stretch} }
+  .pbar{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 12px;background:#1E2B2C;color:#F2ECDF;font-family:var(--sans);font-size:12px;z-index:100}
+  .pbar .pb-brand{font-family:var(--serif);font-weight:700;letter-spacing:.1em;font-size:13px;white-space:nowrap}
+  .pbar .pb-ver{font-size:10.5px;color:#C9C3B5;border:1px solid rgba(243,237,224,.26);border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .pbar .pb-sp{flex:1 1 10px}
+  .pbar select{height:30px;border-radius:8px;border:1px solid rgba(243,237,224,.3);background:#2C3B3C;color:#F2ECDF;font-size:12px;padding:0 6px;max-width:min(56vw,320px)}
+  .pbar button{height:30px;min-width:30px;padding:0 9px;border-radius:8px;border:1px solid rgba(243,237,224,.3);background:transparent;color:#F2ECDF;font-size:13px;line-height:1;cursor:pointer}
+  .pbar button:hover{background:rgba(243,237,224,.14)}
+  .pbar .pb-chk{display:flex;align-items:center;gap:4px;font-size:11.5px;color:#D8CFBC;white-space:nowrap;cursor:pointer}
+  .pbar .pb-chk input{width:14px;height:14px;margin:0;accent-color:#B23A2A}
+  .pnote{flex:none;background:#FBF5E6;border-bottom:1px solid #DCCFB6;padding:8px 14px;font-size:12px;line-height:1.65;color:#444B4D;max-height:23vh;overflow:auto}
+  .pnote.hide{display:none}
+  .pnote .ptag{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.04em;border-radius:999px;padding:1px 8px;margin-right:6px;border:1px solid #E4CDB2;background:#F6EAD9;color:#7A3B12;white-space:nowrap}
+  .pnote .ptag.new{border-color:#C4D8CE;background:#EDF4F0;color:#35594A}
+  .pnote b{color:#1E2B2C}
+  .pstage{flex:1 1 auto;min-height:0;display:flex;justify-content:center;align-items:stretch;padding:0;overflow:hidden}
+  #phone{width:100%;max-width:430px;height:100%;border-radius:0;border:0;box-shadow:none}
+  @media(min-width:560px){
+    .pstage{padding:14px 0 16px}
+    #phone{height:100%;max-height:860px;border-radius:30px;border:1px solid #D0C3AA;box-shadow:0 24px 70px rgba(30,43,44,.20)}
+  }
+  /* 分享卡示意（交互稿以 CSS 示意真实 App 的 Canvas 分享卡，不参与实现） */
+  .sharecard-mock{width:min(72%,34vh);aspect-ratio:3/4;background:#F5EFE1;border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(30,43,44,.16);padding:14px 14px 10px;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:hidden}
+  .sharecard-mock .sc-brand{font-size:10px;letter-spacing:.22em;color:var(--muted)}
+  .sharecard-mock .sc-sub{font-size:9.5px;color:var(--muted);margin-top:2px;letter-spacing:.06em}
+  .sharecard-mock .sc-hex{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:16px}
+  .sharecard-mock .sc-hex .yao{height:6px;width:58px}
+  .sharecard-mock .sc-name{font-family:var(--serif);font-size:26px;font-weight:700;letter-spacing:.1em;margin-top:12px;line-height:1.2}
+  .sharecard-mock .sc-meta{font-size:10px;color:var(--muted);letter-spacing:.08em;margin-top:5px}
+  .sharecard-mock .sc-rel{font-family:var(--serif);font-size:12px;margin-top:8px;color:var(--cinnabar);font-weight:700;letter-spacing:.06em}
+  .sharecard-mock .sc-gist{font-size:10px;line-height:1.7;color:#444B4D;margin-top:8px;padding:0 4px}
+  .sharecard-mock .sc-qr{margin-top:auto;width:64px;height:64px;border-radius:8px;background:
+    repeating-linear-gradient(0deg,#1E2B2C 0 3px,transparent 3px 6px),
+    repeating-linear-gradient(90deg,#1E2B2C 0 3px,transparent 3px 6px);
+    background-blend-mode:multiply;opacity:.82;border:4px solid #fff;box-shadow:0 0 0 1px var(--line)}
+  .sharecard-mock .sc-qr-txt{font-size:9px;color:var(--muted);margin-top:4px;letter-spacing:.08em}
+  .sharecard-mock .sc-disc{font-size:8.5px;color:var(--muted);margin-top:4px;line-height:1.5}
+  /* 交互稿标注用「v0.6 新增」小签（只在交互稿出现，不属于产品样式） */
+  .srcitem .srctop .ptag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;border-radius:999px;padding:1px 8px;border:1px solid #C4D8CE;background:#EDF4F0;color:#35594A;white-space:nowrap}
+
+</style>
+</head>
+<body>
+<div class="pbar">
+  <span class="pb-brand">问象 · 交互稿</span>
+  <span class="pb-ver">交互稿 v0.6.0 · 与实现同步</span>
+  <span class="pb-sp"></span>
+  <button type="button" id="pPrev" aria-label="上一屏">‹</button>
+  <select id="pSel" aria-label="选择屏幕"></select>
+  <button type="button" id="pNext" aria-label="下一屏">›</button>
+  <label class="pb-chk"><input type="checkbox" id="pNoteChk" checked /> 标注</label>
+</div>
+<div class="pnote" id="pNote"></div>
+<div class="pstage"><div id="phone"></div></div>
+<script>
+const DATA = {"HEX_SRC":[["乾乾",1,"乾为天","元，亨，利，贞。"],["坤坤",2,"坤为地","元亨，利牝马之贞。君子有攸往，先迷后得主，利；西南得朋，东北丧朋。安贞吉。"],["坎震",3,"水雷屯","元亨，利贞。勿用有攸往，利建侯。"],["艮坎",4,"山水蒙","亨。匪我求童蒙，童蒙求我。初筮告，再三渎，渎则不告。利贞。"],["坎乾",5,"水天需","有孚，光亨，贞吉。利涉大川。"],["乾坎",6,"天水讼","有孚窒惕，中吉，终凶。利见大人，不利涉大川。"],["坤坎",7,"地水师","贞，丈人吉，无咎。"],["坎坤",8,"水地比","吉。原筮，元永贞，无咎。不宁方来，后夫凶。"],["巽乾",9,"风天小畜","亨。密云不雨，自我西郊。"],["乾兑",10,"天泽履","履虎尾，不咥人，亨。"],["坤乾",11,"地天泰","小往大来，吉亨。"],["乾坤",12,"天地否","否之匪人，不利君子贞，大往小来。"],["乾离",13,"天火同人","同人于野，亨。利涉大川，利君子贞。"],["离乾",14,"火天大有","元亨。"],["坤艮",15,"地山谦","亨，君子有终。"],["震坤",16,"雷地豫","利建侯行师。"],["兑震",17,"泽雷随","元亨利贞，无咎。"],["艮巽",18,"山风蛊","元亨，利涉大川。先甲三日，后甲三日。"],["坤兑",19,"地泽临","元亨利贞。至于八月有凶。"],["巽坤",20,"风地观","盥而不荐，有孚颙若。"],["离震",21,"火雷噬嗑","亨。利用狱。"],["艮离",22,"山火贲","亨。小利有攸往。"],["艮坤",23,"山地剥","不利有攸往。"],["坤震",24,"地雷复","亨。出入无疾，朋来无咎。反复其道，七日来复，利有攸往。"],["乾震",25,"天雷无妄","元亨利贞。其匪正有眚，不利有攸往。"],["艮乾",26,"山天大畜","利贞。不家食吉，利涉大川。"],["艮震",27,"山雷颐","贞吉。观颐，自求口实。"],["兑巽",28,"泽风大过","栋桡。利有攸往，亨。"],["坎坎",29,"坎为水","习坎，有孚，维心亨，行有尚。"],["离离",30,"离为火","利贞，亨。畜牝牛，吉。"],["兑艮",31,"泽山咸","亨，利贞。取女吉。"],["震巽",32,"雷风恒","亨，无咎，利贞。利有攸往。"],["乾艮",33,"天山遁","亨。小利贞。"],["震乾",34,"雷天大壮","利贞。"],["离坤",35,"火地晋","康侯用锡马蕃庶，昼日三接。"],["坤离",36,"地火明夷","利艰贞。"],["巽离",37,"风火家人","利女贞。"],["离兑",38,"火泽睽","小事吉。"],["坎艮",39,"水山蹇","利西南，不利东北。利见大人，贞吉。"],["震坎",40,"雷水解","利西南。无所往，其来复吉；有攸往，夙吉。"],["艮兑",41,"山泽损","有孚，元吉，无咎，可贞，利有攸往。曷之用？二簋可用享。"],["巽震",42,"风雷益","利有攸往，利涉大川。"],["兑乾",43,"泽天夬","扬于王庭，孚号有厉。告自邑，不利即戎，利有攸往。"],["乾巽",44,"天风姤","女壮，勿用取女。"],["兑坤",45,"泽地萃","亨。王假有庙，利见大人，亨，利贞。用大牲吉，利有攸往。"],["坤巽",46,"地风升","元亨。用见大人，勿恤。南征吉。"],["兑坎",47,"泽水困","亨。贞大人吉，无咎。有言不信。"],["坎巽",48,"水风井","改邑不改井，无丧无得，往来井井。汔至亦未繘井，羸其瓶，凶。"],["兑离",49,"泽火革","己日乃孚。元亨利贞，悔亡。"],["离巽",50,"火风鼎","元吉，亨。"],["震震",51,"震为雷","亨。震来虩虩，笑言哑哑。震惊百里，不丧匕鬯。"],["艮艮",52,"艮为山","艮其背，不获其身；行其庭，不见其人。无咎。"],["巽艮",53,"风山渐","女归吉，利贞。"],["震兑",54,"雷泽归妹","征凶，无攸利。"],["震离",55,"雷火丰","亨。王假之，勿忧，宜日中。"],["离艮",56,"火山旅","小亨。旅贞吉。"],["巽巽",57,"巽为风","小亨。利有攸往，利见大人。"],["兑兑",58,"兑为泽","亨，利贞。"],["巽坎",59,"风水涣","亨。王假有庙，利涉大川，利贞。"],["坎兑",60,"水泽节","亨。苦节不可贞。"],["巽兑",61,"风泽中孚","豚鱼吉。利涉大川，利贞。"],["震艮",62,"雷山小过","亨，利贞。可小事，不可大事。飞鸟遗之音，不宜上，宜下，大吉。"],["坎离",63,"水火既济","亨，小利贞。初吉终乱。"],["离坎",64,"火水未济","亨。小狐汔济，濡其尾，无攸利。"]],"GIST":{"1":"刚健进取，重在把握节奏、不逞强。","2":"柔顺承载，宜稳守本位、顺势而为。","3":"起步维艰，宜积蓄力量、广结助力。","4":"蒙昧待启，宜虚心求教、循序学习。","5":"等待时机，宜守信蓄力、不急于进。","6":"争讼之象，宜退一步求中和、慎起冲突。","7":"众力所向，宜纪律分明、师出有名。","8":"亲附比辅，宜择善而从。","9":"小有积蓄，密云不雨，宜先完善细节。","10":"履虎尾而慎行，宜守礼有节、注意分寸。","11":"通达交泰，上下相交，宜趁势沟通。","12":"闭塞不通，宜收敛自守、蓄势待时。","13":"同心同人，宜开放合作、求同存异。","14":"丰盛富有，宜谦和守中、不骄不溢。","15":"谦卑自守，谦受益，宜低调务实。","16":"和乐振奋，宜顺应人心、顺时而动。","17":"随顺时势，宜择善而随、不盲从。","18":"整弊治乱，宜清理遗留、重整秩序。","19":"居上临下，宜以宽厚之心待人。","20":"观察省思，宜先看后动、以身作则。","21":"决断去阻，宜明是非、果断处理积弊。","22":"文饰小利，宜重实质而非表象。","23":"剥落之象，宜守静自保、不适进取。","24":"一阳来复，宜及时回头、重新开始。","25":"无妄为真，宜守正不虚、不妄动。","26":"大有蓄聚，宜厚积薄发、养精蓄锐。","27":"颐养之道，宜慎言行、节饮食、养身心。","28":"栋桡之象，宜非常之事、行非常之勇。","29":"重险相习，宜守诚履险、磨炼心性。","30":"附丽光明，宜柔顺守正、心怀光明。","31":"感应相通，宜真诚相待、自然相感。","32":"恒久之道，宜持之以恒、不轻易改辙。","33":"适时退避，宜暂避锋芒、以退为进。","34":"阳刚壮盛，宜守正持礼、不恃强。","35":"日出地上，宜循序上进、展示才能。","36":"明入地中，宜艰贞自守、韬光养晦。","37":"家道之象，宜内外分明、各守其位。","38":"睽违异向，宜小事求同、大处缓图。","39":"行路艰难，宜反省修身、求助贤达。","40":"解除难局，宜趁势解开、既往不咎。","41":"损下益上，宜损有余、补不足。","42":"损上益下，宜施予于人、广结善缘。","43":"决断除恶，宜光明正大、不留后患。","44":"不期而遇，宜防微杜渐、慎对诱惑。","45":"荟萃聚合，宜诚敬待人、聚而有礼。","46":"积小成高，宜循序渐进、不断提升。","47":"困穷之境，宜守正待时、不怨不尤。","48":"井养不穷，宜修己及人、保持稳定。","49":"变革更新，宜顺时革新、取信于众。","50":"鼎新之象，宜养贤任能、稳中求新。","51":"震动警醒，宜处变不惊、反躬自省。","52":"止其所止，宜适可而止、心不外驰。","53":"循序渐进，宜按部就班、稳步向前。","54":"归妹之象，宜明分守礼、勿急就章。","55":"丰盛广大，宜居安思危、日中则昃。","56":"旅居客位，宜谦和谨慎、随遇而安。","57":"顺风入物，宜柔和深入、申明命令。","58":"和悦相处，宜真诚和悦、守正不谄。","59":"涣散重聚，宜凝聚人心、涣散疑虑。","60":"节制有度，宜适可而止、张弛有度。","61":"中孚至诚，宜以诚感人、言而有信。","62":"小有过越，宜小事可成、大事缓图。","63":"既济已成，宜守成防微、慎终如始。","64":"未济待济，宜审慎前行、留有余地。"},"LEGAL":{"privacy":{"title":"隐私政策（短版）","updated":"2026-12-27","lead":"问象不设账号、不设服务器、不上传你的任何内容。所有数据只留在你当前使用的这台设备浏览器里。","sections":[{"h":"一、我们保存什么、存在哪里","lines":["• 问卷答案、起卦记录、所问之事、复盘回填与回看日期：保存在浏览器本地存储 localStorage（键名 wenxiang.v2）。","• 是否已满 18 岁的确认状态：仅保存在当前标签页会话 sessionStorage（键名 wenxiang.ageAck），关闭标签页即失效。","• 分享卡与二维码：完全在你的设备上用 Canvas 生成；二维码只编码「卦序号.动爻」，不含所问之事、日期或个人记录。","• AI 辅助表达（BYOK）：你填写的模型服务 Key 只保存在当前页面内存（刷新即失效），不写入 localStorage / sessionStorage；只有你点击「用 AI 改写表达」时，浏览器才把卦象事实与规则层解读（仅当你另行开启二级开关并二次确认后，才附带所问之事）直接发送给你选择的白名单模型服务方（Agnes AI / DeepSeek / 通义千问 / OpenAI / OpenRouter），不经过本站服务器。","• AI 生成结果（含 8 位内容编号 aiId）只保存在内存；点「记入我的记录」时随该条记录保存在本机 localStorage（同 wenxiang.v2），不进入分享卡、分享文案或二维码。","• 本地缓存的应用外壳与离线资源：由 PWA Service Worker 缓存，只包含静态页面资源，不包含你的个人记录。"]},{"h":"二、我们不收集什么","lines":["• 不收集手机号、邮箱、姓名、身份证件、人脸照片或精确位置。","• 不做第三方统计、广告追踪或跨站画像；页面运行时不向任何第三方服务器发送你的输入。","• 未填 Key 或未点击生成按钮时不向任何外部 AI 接口发送数据；本站不设代理与服务器，不收集、不上传你的 Key。","• 你输入的密钥只用于本次请求的 Authorization 头，不进入日志、记录、分享内容或错误提示。"]},{"h":"三、如何删除","lines":["• 在「关于 → 数据说明」点「删除我的数据」，可一键清除本机全部问卷、记录与复盘内容，并清除年龄确认状态。","• 也可在浏览器设置中清除本站点数据。清除后无法恢复，请自行留存需要的内容。"]},{"h":"四、第三方分享与变更","lines":["• 只有当你主动点击「保存」或「分享」时，才由本机系统分享能力将图片/文案交给你选择的应用；发送前的内容由你决定，分享文本不含所问之事与站点地址明文。","• 若未来启用本站代理或新增外部服务，将先更新本政策并在界面显著位置告知与征得同意；AI 辅助表达不进入分享卡与二维码。"]}]},"terms":{"title":"用户协议（短版）","updated":"2026-12-27","lead":"使用问象即表示你已阅读并同意以下条款；如不同意，请停止使用。","sections":[{"h":"一、服务性质","lines":["• 问象是传统文化（《周易》与相术文献）学习与自我复盘工具，不是预测、咨询、医疗、投资、法律或心理服务。","• 所有推演结果均为确定性规则与中性模板表述，不宣称任何准确率，请勿作为重要决策依据。","• 不做「化解」「改运」类服务，不收取任何费用。"]},{"h":"二、使用资格","lines":["• 本工具面向 18 岁以上成年人；首次进入需确认年龄，未成年人请勿使用。","• 请遵守所在地区法律法规，不得将本工具内容用于恐吓、诱导他人、商业化预测或违规传播。"]},{"h":"三、知识产权与内容出处","lines":["• 站点的程序代码以 MIT 许可开源；原创题目、规则与断语按 CONTENT-LICENSE.md 授权；《周易》卦辞与爻辞为公版原文，按引文呈现并标明出处。","• 你可以保存或分享自己生成的卦象卡片，但不得删改免责声明、不得冒称本工具提供预测或专业建议。"]},{"h":"四、免责与争议","lines":["• 因使用或无法使用本工具、依据内容作出决定而产生的任何损失，本工具不承担责任；法律另有强制规定的除外。","• 本条款适用中华人民共和国法律；发生争议时先友好协商，协商不成依法向有管辖权的人民法院提起。"]}]},"pipia":{"title":"个人信息保护影响评估（PIPIA · 摘要）","updated":"2026-12-27","lead":"依据最小必要与默认本地原则，对本工具处理个人信息的必要性与风险作出如下评估。","sections":[{"h":"一、处理目的与范围","lines":["• 目的：让用户在设备内完成面相自述观察、梅花易数起卦推演与个人复盘。","• 范围：用户主动输入的所问之事、问卷选项、复盘文字与回看日期；仅存本机 localStorage。另：AI 辅助表达 Key 仅存页面内存（不落盘）；仅点击生成时才把卦象事实与规则层解读（默认不含所问之事）直连所选模型方。","• 敏感个人信息：不收集；不采集生物识别、人脸图像、健康状况或精准定位。"]},{"h":"二、必要性与最小化","lines":["• 所有字段均为完成本地复盘所必需；不设账号、不设云端同步，故无服务端留存与跨境传输。","• 无第三方 SDK、无广告与统计脚本；除你主动点击生成时直连白名单模型方外，不与任何外部服务共享数据。","• 用户可随时通过「删除我的数据」或浏览器清除站点数据完成删除，权利行使路径清晰。"]},{"h":"三、风险与缓释","lines":["• 主要风险：同一设备上的其他使用者可能看到本机记录；用户主动分享的卡片可能外传。","• 缓释：分享卡与分享文案不含所问之事、话题、日期、个人记录与 AI 内容；二维码仅含卦序号与动爻；首页与关于页提供一键清除。","• AI 辅助表达：Key 仅存内存、白名单端点、默认不附带所问之事（开启需二次确认）、生成结果经词表与事实一致性核对后展示，失败即降级规则模板。残留风险等级：低。"]}]}},"YAO":[{"no":1,"name":"乾为天","guaCi":"元亨。利贞。","yao":["初九：潜龙勿用。","九二：见龙在田，利见大人。","九三：君子终日乾乾，夕惕若；厉，无咎。","九四：或跃在渊，无咎。","九五：飞龙在天，利见大人。","上九：亢龙，有悔。"]},{"no":2,"name":"坤为地","guaCi":"元亨。利牝马之贞。；君子有攸往，先迷后得主。；利西南得朋，东北丧朋。安贞，吉。","yao":["初六：履霜，坚冰至。","六二：直方大，不习无不利。","六三：含章，可贞。或从王事，无成有终。","六四：括囊，无咎无誉。","六五：黄裳，元吉。","上六：龙战于野，其血玄黄。"]},{"no":3,"name":"水雷屯","guaCi":"元亨，利贞。勿用有攸往，利建侯。","yao":["初九：磐桓，利居贞，利建侯。","六二：屯如邅如，乘马班如，匪寇婚媾，女子贞不字，十年乃字。","六三：即鹿无虞，惟入于林中，君子几不如舍，往吝。","六四：乘马班如，求婚媾，往，吉无不利。","九五：屯其膏；小贞吉，大贞凶。","上六：乘马班如，泣血涟如。"]},{"no":4,"name":"山水蒙","guaCi":"亨。匪我求童蒙，童蒙求我。初筮告，再三渎，渎则不告。利贞。","yao":["初六：发蒙，利用刑人，用说桎梏，以往吝。","九二：包蒙吉，纳妇吉，子克家。","六三：勿用取女，见金夫，不有躬，无攸利。","六四：困蒙，吝。","六五：童蒙，吉。","上九：击蒙，不利为寇，利御寇。"]},{"no":5,"name":"水天需","guaCi":"有孚，光亨。贞吉，利涉大川。","yao":["初九：需于郊，利用恒，无咎。","九二：需于沙，小有言，终吉。","九三：需于泥，致寇至。","六四：需于血，出自穴。","九五：需于酒食，贞吉。","上六：入于穴，有不速之客三人来，敬之终吉。"]},{"no":6,"name":"天水讼","guaCi":"有孚，窒，惕，中吉，终凶。利见大人，不利涉大川。","yao":["初六：不永所事，小有言，终吉。","九二：不克讼，归而逋，其邑人三百户无眚。","六三：食旧德，贞厉，终吉。或从王事，无成。","九四：不克讼，复即命渝，安贞吉。","九五：讼，元吉。","上九：或锡之鞶带，终朝三褫之。"]},{"no":7,"name":"地水师","guaCi":"贞丈人吉，无咎。","yao":["初六：师出以律，否臧，凶。","九二：在师中吉，无咎；王三锡命。","六三：师或舆尸，凶。","六四：师左次，无咎。","六五：田有禽，利执言，无咎。长子帅师，弟子舆尸，贞凶。","上六：大君有命，开国承家，小人勿用。"]},{"no":8,"name":"水地比","guaCi":"吉。原筮元永贞，无咎。不宁方来，后夫凶。","yao":["初六：有孚，比之，无咎。有孚盈缶，终来有它，吉。","六二：比之自内，贞吉。","六三：比之匪人。","六四：外比之，贞吉。","九五：显比。王用三敺，失前禽，邑人不诫，吉。","上六：比之无首，凶。"]},{"no":9,"name":"风天小畜","guaCi":"亨。密云不雨，自我西郊。","yao":["初九：复自道，何其咎，吉。","九二：牵复，吉。","九三：车说輹，夫妻反目。","六四：有孚，血去惕出，无咎。","九五：有孚挛如，富以其邻。","上九：既雨既处，尚得载，妇贞厉，月几望，君子征凶。"]},{"no":10,"name":"天泽履","guaCi":"履虎尾，不咥人，亨。","yao":["初九：素履，往无咎。","九二：履道坦坦，幽人贞吉。","六三：眇能视，跛能履，履虎尾，咥人，凶。武人为于大君。","九四：履虎尾，愬愬终吉。","九五：夬履，贞厉。","上九：视履考详，其旋元吉。"]},{"no":11,"name":"地天泰","guaCi":"小往大来，吉亨。","yao":["初九：拔茅茹以其汇，征吉。","九二：包荒。用冯河，不遐遗；朋亡。得尚于中行。","九三：无平不陂，无往不复，艰贞无咎。勿恤其孚，于食有福。","六四：翩翩，不富以其邻；不戒以孚。","六五：帝乙归妹，以祉，元吉。","上六：城复于隍，勿用师，自邑告命，贞吝。"]},{"no":12,"name":"天地否","guaCi":"否之匪人，不利君子贞，大往小来。","yao":["初六，拔茅茹以其汇，贞吉。亨。","六二，包承，小人吉，大人否。亨。","六三，包羞。","九四，有命，无咎，畴离祉。","九五，休否，大人吉。其亡其亡，系于包桑。","上九，倾否，先否后喜。"]},{"no":13,"name":"天火同人","guaCi":"同人于野，亨。 利涉大川，利君子贞。","yao":["初九：同人于门，无咎。","六二：同人于宗，吝。","九三：伏戎于莽，升其高陵，三岁不兴。","九四：乘其庸，弗克攻，吉。","九五：同人，先号啕而后笑。大师克相遇。","上九：同人于郊，无悔。"]},{"no":14,"name":"火天大有","guaCi":"元亨。","yao":["初九：无交害，匪咎，艰则无咎。","九二：大轝以载，有攸往，无咎。","九三：公用亨于天子，小人弗克。","九四：匪其尫，无咎。","六五：厥孚交如，威如；吉。","上九：自天佑之，吉无不利。"]},{"no":15,"name":"地山谦","guaCi":"亨，君子有终。","yao":["初六：谦谦君子，用涉大川，吉。","六二：鸣谦，贞吉。","九三：劳谦君子，有终吉。","六四：无不利，㧑谦。","六五：不富，以其邻，利用侵伐，无不利。","上六：鸣谦，利用行师，征邑国。"]},{"no":16,"name":"雷地豫","guaCi":"利建侯行师。","yao":["初六：鸣豫，凶。","六二：介于石，不终日，贞吉。","六三：盱豫，悔。迟有悔。","九四：由豫，大有得。勿疑。朋盍戠。","六五：贞疾，恒不死。","上六：冥豫，成有渝，无咎。"]},{"no":17,"name":"泽雷随","guaCi":"元亨。利贞。无咎。","yao":["初九：官有渝，贞吉。出门交有功。","六二：系小子，失丈夫。","六三：系丈夫，失小子。随，有求得利，居贞。","九四：随有获，贞凶。有孚在道，以明，何咎。","九五：孚于嘉，吉。","上六：拘系之，乃从维之。王用亨于西山。"]},{"no":18,"name":"山风蛊","guaCi":"元亨。利涉大川。先甲三日，后甲三日。","yao":["初六：干父之蛊，有子考，无咎，厉终吉。","九二：干母之蛊，不可贞。","九三：干父之蛊，小有悔，无大咎。","六四：裕父之蛊，往见吝。","六五：干父之蛊，用誉。","上九：不事王侯，高尚其事。"]},{"no":19,"name":"地泽临","guaCi":"元亨。利贞。至于八月有凶。","yao":["初九：咸临，贞吉。","九二：咸临，吉无不利。","六三：甘临，无攸利。既忧之，无咎。","六四：至临，无咎。","六五：知临，大君之宜，吉。","上六：敦临，吉无咎。"]},{"no":20,"name":"风地观","guaCi":"盥而不荐，有孚颙若。","yao":["初六：童观，小人无咎，君子吝。","六二：窥观，利女贞。","六三：观我生，进退。","六四：观国之光，利用宾于王。","九五：观我生，君子无咎。","上九：观其生，君子无咎。"]},{"no":21,"name":"火雷噬嗑","guaCi":"亨。利用狱。","yao":["初九：屦校灭趾，无咎。","六二：噬肤灭鼻，无咎。","六三：噬昔肉，遇毒；小吝，无咎。","九四：噬乾胏，得金矢，利艰贞，吉。","六五：噬乾肉，得黄金，贞厉，无咎。","上九：何校灭耳，凶。"]},{"no":22,"name":"山火贲","guaCi":"亨。小利有攸往。","yao":["初九：贲其趾，舍车而徒。","六二：贲其须。","九三：贲如濡如，永贞吉。","六四：贲如皤如，白马翰如，匪寇婚媾。","六五：贲于丘园，束帛戋戋，吝，终吉。","上九：白贲，无咎。"]},{"no":23,"name":"山地剥","guaCi":"不利。有攸往。","yao":["初六：剥床以足，蔑贞凶。","六二：剥床以辨，蔑贞凶。","六三：剥之，无咎。","六四：剥床以肤，凶。","六五：贯鱼，以宫人宠，无不利。","上九：硕果不食，君子德车，小人剥庐。"]},{"no":24,"name":"地雷复","guaCi":"亨。出入无疾，朋来无咎。反复其道，七日来复，利有攸往。","yao":["初九：不远复，无祇悔，元吉。","六二：休复，吉。","六三：频复，厉无咎。","六四：中行独复。","六五：敦复，无悔。","上六：迷复，凶，有灾眚。用行师，终有大败，以其国君，凶；至于十年，不克征。"]},{"no":25,"name":"天雷无妄","guaCi":"元亨。利贞。其匪正有眚，不利有攸往。","yao":["初九：无妄，往吉。","六二：不耕获，不菑畬，则利有攸往。","六三：无妄之灾，或系之牛，行人之得，邑人之灾。","九四：可贞，无咎。","九五：无妄之疾，勿药有喜。","上九：无妄，行有眚，无攸利。"]},{"no":26,"name":"山天大畜","guaCi":"利贞，不家食吉，利涉大川。","yao":["初九：有厉利已。","九二：舆说輹。","九三：良马逐，利艰贞，吉。日闲舆卫，利有攸往。","六四：童牛之告，元吉。","六五：豮豕之牙，吉。","上九：何天之衢，亨。"]},{"no":27,"name":"山雷颐","guaCi":"贞吉。观颐，自求口实。","yao":["初九：舍尔灵龟，观我朵颐，凶。","六二：颠颐，拂经，于丘颐，征凶。","六三：拂颐，贞凶，十年勿用，无攸利。","六四：颠颐吉，虎视眈眈，其欲逐逐，无咎。","六五：拂经，居贞吉，不可涉大川。","上九：由颐，厉吉，利涉大川。"]},{"no":28,"name":"泽风大过","guaCi":"栋桡，利有攸往，亨。","yao":["初六：藉用白茅，无咎。","九二：枯杨生稊，老夫得其女妻，无不利。","九三：栋桡，凶。","九四：栋隆，吉。有它吝。","九五：枯杨生华，老妇得其士夫，无咎无誉。","上六：过涉灭顶，凶，无咎。"]},{"no":29,"name":"坎为水","guaCi":"习坎：有孚，维心亨。行有尚。","yao":["初六：习坎，入于坎窞，凶。","九二：坎有险，求小得。","六三：来之坎坎，险且枕，入于坎窞，勿用。","六四：尊酒簋，贰用缶。内约自牖，终无咎。","九五：坎不盈，禔既平，无咎。","上六：系用徽𬙊，寘于丛棘，三岁不得，凶。"]},{"no":30,"name":"离为火","guaCi":"利贞。亨。畜牝牛，吉。","yao":["初九：履错然，敬之无咎。","六二：黄离，元吉。","九三：日昃之离，不鼓缶而歌，则大耋之差，凶。","九四：突如其来如，焚如，死如，弃如。","六五：出涕沱若，戚嗟若，吉。","上九：王用出征，有嘉折首，获匪其丑，无咎。"]},{"no":31,"name":"泽山咸","guaCi":"亨。利贞。取女吉。","yao":["初六：咸其拇。","六二：咸其腓，凶，居吉。","九三：咸其股，执其随，往吝。","九四：贞吉悔亡，憧憧往来，朋从尔思。","九五：咸其脢，无悔。","上六：咸其辅，颊，舌。"]},{"no":32,"name":"雷风恒","guaCi":"恒：亨，无咎。利贞，利有攸往。","yao":["初六：浚恒，贞凶，无攸利。","九二：悔亡。","九三：不恒其德，或承之羞，贞吝。","九四：田无禽。","六五：恒其德，贞，妇人吉，夫子凶。","上六：震恒，凶。"]},{"no":33,"name":"天山遁","guaCi":"亨。小利贞。","yao":["初六：遯尾，厉，勿用有攸往。","六二：执之用黄牛之革，莫之胜说。","九三：系遯，有疾厉，畜臣妾吉。","九四：好遯君子吉，小人否。","九五：嘉遯，贞吉。","上九：肥遯，无不利。"]},{"no":34,"name":"雷天大壮","guaCi":"利贞。","yao":["初九：壮于趾，征凶，有孚。","九二：贞吉。","九三：小人用壮，君子用罔，贞厉。羝羊触藩，羸其角。","九四：贞吉悔亡，藩决不羸，壮于大轝之腹。","六五：丧羊于易，无悔。","上六：羝羊触藩，不能退，不能遂，无攸利，艰则吉。"]},{"no":35,"name":"火地晋","guaCi":"康侯用锡马蕃庶，昼日三接。","yao":["初六：晋如，摧如，贞吉。罔孚，裕无咎。","六二：晋如，愁如，贞吉。受兹介福，于其王母。","六三：众允，悔亡。","九四：晋如鼫鼠，贞厉。","六五：悔亡，矢得勿恤，往吉无不利。","上九：晋其角，维用伐邑，厉吉无咎，贞吝。"]},{"no":36,"name":"地火明夷","guaCi":"利艰贞。","yao":["初九：明夷于飞，垂其翼。君子于行，三日不食，有攸往，主人有言。","六二：明夷，夷于左股，用拯马壮，吉。","九三：明夷于南狩，得其大首，不可疾贞。","六四：入于左腹，获明夷之心，于出门庭。","六五：箕子之明夷，利贞。","上六：不明晦，初登于天，后入于地。"]},{"no":37,"name":"风火家人","guaCi":"利女贞。","yao":["初九：闲有家，悔亡。","六二：无攸遂，在中馈，贞吉。","九三：家人嗃嗃，悔厉吉；妇子嘻嘻，终吝。","六四：富家，大吉。","九五：王假有家，勿恤。吉。","上九：有孚威如，终吉。"]},{"no":38,"name":"火泽睽","guaCi":"小事吉。","yao":["初九：悔亡，丧马勿逐，自复；见恶人无咎。","九二：遇主于巷，无咎。","六三：见舆曳，其牛𧤊，其人天且劓，无初有终。","九四：睽孤，遇元夫，交孚，厉无咎。","六五：悔亡，厥宗噬肤，往何咎。","上九：睽孤，见豕负涂，载鬼一车，先张之弧，后说之弧，匪寇婚媾，往遇雨则吉。"]},{"no":39,"name":"水山蹇","guaCi":"利西南，不利东北；利见大人，贞吉。","yao":["初六：往蹇，来誉。","六二：王臣蹇蹇，匪躬之故。","九三：往蹇来反。","六四：往蹇来连。","九五：大蹇朋来。","上六：往蹇来硕，吉；利见大人。"]},{"no":40,"name":"雷水解","guaCi":"利西南，无所往，其来复吉。有攸往，夙吉。","yao":["初六：无咎。","九二：田获三狐，得黄矢，贞吉。","六三：负且乘，致寇至，贞吝。","九四：解而拇，朋至斯孚。","六五：君子惟有解，吉；有孚于小人。","上六：公用射隼，于高墉之上，获之，无不利。"]},{"no":41,"name":"山泽损","guaCi":"有孚，元吉。无咎，可贞，利有攸往。曷之用？二簋可用享。","yao":["初九：祀事遄往，无咎，酌损之。","九二：利贞，征凶，弗损益之。","六三：三人行，则损一人；一人行，则得其友。","六四：损其疾，使遄有喜，无咎。","六五：或益之，十朋之龟弗克违，元吉。","上九：弗损益之，无咎，贞吉，利有攸往，得臣无家。"]},{"no":42,"name":"风雷益","guaCi":"利有攸往。利涉大川。","yao":["初九：利用为大作，元吉，无咎。","六二：或益之，十朋之龟弗克违，永贞吉。王用享于帝，吉。","六三：益之用凶事，无咎。有孚中行，告公用圭。","六四：中行，告公从。利用为依迁国。","九五：有孚惠心，勿问元吉。有孚惠我德。","上九：莫益之，或击之，立心勿恒，凶。"]},{"no":43,"name":"泽天夬","guaCi":"扬于王庭，孚号，有厉，告自邑，不利即戎，利有攸往。","yao":["初九：壮于前趾，往不胜为咎。","九二：惕号，莫夜有戎，勿恤。","九三：壮于頄，有凶。君子夬夬，独行遇雨，若濡有愠，无咎。","九四：臀无肤，其行次且。牵羊悔亡，闻言不信。","九五：苋陆夬夬，中行无咎。","上六：无号，终有凶。"]},{"no":44,"name":"天风姤","guaCi":"女壮，勿用取女。","yao":["初六：系于金柅，贞吉，有攸往，见凶，羸豕，孚，蹢躅。","九二：包有鱼，无咎，不利宾。","九三：臀无肤，其行次且，厉，无大咎。","九四：包无鱼，起凶。","九五：以杞包瓜，含章，有陨自天。","上九：姤其角，吝，无咎。"]},{"no":45,"name":"泽地萃","guaCi":"王假有庙，利见大人，亨。利贞。用大牲吉，利有攸往。","yao":["初六：有孚不终，乃乱乃萃，若号一握为笑，勿恤，往无咎。","六二：引吉，无咎，孚乃利用禴。","六三：萃如，嗟如，无攸利，往无咎，小吝。","九四：大吉，无咎。","九五：萃有位，无咎。匪孚，元永贞，悔亡。","上六：赍资涕洟，无咎。"]},{"no":46,"name":"地风升","guaCi":"元亨，用见大人，勿恤，南征吉。","yao":["初六：允升，大吉。","九二：孚乃利用禴，无咎。","九三：升虚邑。","六四：王用享于岐山，吉无咎。","六五：贞吉，升阶。","上六：冥升，利于不息之贞。"]},{"no":47,"name":"泽水困","guaCi":"亨，贞大人吉，无咎，有言不信。","yao":["初六：臀困于株木，入于幽谷，三岁不觌。","九二：困于酒食，朱绂方来，利用亨祀，征凶，无咎。","六三：困于石，据于蒺蔾，入于其宫，不见其妻，凶。","九四：来荼荼，困于金轝，吝，有终。","九五：劓刖，困于赤绂，乃徐有说，利用祭祀。","上六：困于葛藟，于臲卼，曰动悔。有悔，征吉。"]},{"no":48,"name":"水风井","guaCi":"改邑不改井，无丧无得，往来井井。汔至亦未繘井。羸其瓶，凶。","yao":["初六：井泥不食，旧井无禽。","九二：井谷射鲋，瓮敝漏。","九三：井渫不食，为我心恻，可用汲，王明，并受其福。","六四：井甃，无咎。","九五：井冽，寒泉食。","上六：井收勿幕，有孚元吉。"]},{"no":49,"name":"泽火革","guaCi":"已日乃孚，元亨。利贞。悔亡。","yao":["初九：巩用黄牛之革。","六二：已日乃革之，征吉，无咎。","九三：征凶，贞厉，革言三就，有孚。","九四：悔亡，有孚改命，吉。","九五：大人虎变，未占有孚。","上六：君子豹变，小人革面，征凶，居贞吉。"]},{"no":50,"name":"火风鼎","guaCi":"元吉，亨。","yao":["初六：鼎颠趾，利出否，得妾以其子，无咎。","九二：鼎有实，我仇有疾，不我能即，吉。","九三：鼎耳革，其行塞，雉膏不食，方雨亏悔，终吉。","九四：鼎折足，覆公𫗧，其刑渥，凶。","六五：鼎黄耳金铉，利贞。","上九：鼎玉铉，大吉，无不利。"]},{"no":51,"name":"震为雷","guaCi":"亨。震来虩虩，笑言哑哑。震惊百里，不丧匕鬯。","yao":["初九：震来虩虩，后笑言哑哑，吉。","六二：震来厉，亿丧贝，跻于九陵，勿逐，七日得。","六三：震苏苏，震行无眚。","九四：震遂泥。","六五：震往来厉，亿无丧，有事。","上六：震索索，视矍矍，征凶。震不于其躬，于其邻，无咎。婚媾有言。"]},{"no":52,"name":"艮为山","guaCi":"艮其背，不获其身，行其庭，不见其人，无咎。","yao":["初六：艮其趾，无咎，利永贞。","六二：艮其腓，不拯其随，其心不快。","九三：艮其限，裂其夤，厉阍心。","六四：艮其身，无咎。","六五：艮其辅，言有孚，悔亡。","上九：敦艮，吉。"]},{"no":53,"name":"风山渐","guaCi":"女归吉，利贞。","yao":["初六：鸿渐于干，小子厉，有言，无咎。","六二：鸿渐于磐，饮食衎衎，吉。","九三：鸿渐于陆，夫征不复，妇孕不育，凶；利御寇。","六四：鸿渐于木，或得其桷，无咎。","九五：鸿渐于陵，妇三岁不孕，终莫之胜，吉。","上九：鸿渐于陆，其羽可用为仪，吉。"]},{"no":54,"name":"雷泽归妹","guaCi":"征凶，无攸利。","yao":["初九：归妹以娣，跛能履，征吉。","九二：眇能视，利幽人之贞。","六三：归妹以须，反归以娣。","九四：归妹愆期，迟归有时。","六五：帝乙归妹，其君之袂，不如其娣之袂良，月几望，吉。","上六：女承筐无实，士刲羊无血，无攸利。"]},{"no":55,"name":"雷火丰","guaCi":"亨。王假之，勿忧，宜日中。","yao":["初九：遇其配主，虽旬无咎，往有尚。","六二：丰其蔀，日中见斗，往得疑疾，有孚发若，吉。","九三：丰其沛，日中见沬，折其右肱，无咎。","九四：丰其蔀，日中见斗，遇其夷主，吉。","六五：来章，有庆誉，吉。","上六：丰其屋，蔀其家，窥其户，阒其无人，三岁不觌，凶。"]},{"no":56,"name":"火山旅","guaCi":"小亨，旅贞吉。","yao":["初六：旅琐琐，斯其所取灾。","六二：旅即次，怀其资，得僮仆贞。","九三：旅焚其次，丧其僮仆，贞厉。","九四：旅于处，得其资斧，我心不快。","六五：射雉一矢亡，终以誉命。","上九：鸟焚其巢，旅人先笑后号咷。丧牛于易，凶。"]},{"no":57,"name":"巽为风","guaCi":"小亨。利有攸往。利见大人。","yao":["初六：进退，利武人之贞。","九二：巽在床下，用史巫纷若，吉无咎。","九三：频巽，吝。","六四：悔亡，田获三品。","九五：贞吉悔亡，无不利。无初有终，先庚三日，后庚三日，吉。","上九：巽在床下，丧其资斧，贞凶。"]},{"no":58,"name":"兑为泽","guaCi":"亨。利贞。","yao":["初九：和兑，吉。","九二：孚兑，吉，悔亡。","六三：来兑，凶。","九四：商兑，未宁，介疾有喜。","九五：孚于剥，有厉。","上六：引兑。"]},{"no":59,"name":"风水涣","guaCi":"亨，王假有庙，利涉大川，利贞。","yao":["初六：用拯马壮，吉，悔亡。","九二：涣奔其机，悔亡。","六三：涣其躬，无悔。","六四：涣其群，元吉。涣有丘，匪夷所思。","九五：涣汗其大号，涣王居，无咎。","上九：涣其血，去逖出，无咎。"]},{"no":60,"name":"水泽节","guaCi":"亨。苦节不可贞。","yao":["初九：不出户庭，无咎。","九二：不出门庭，凶。","六三：不节若，则嗟若，无咎。","六四：安节，亨。","九五：甘节，吉；往有尚。","上六：苦节，贞凶，悔亡。"]},{"no":61,"name":"风泽中孚","guaCi":"豚鱼吉，利涉大川，利贞。","yao":["初九：虞吉，有它不燕。","九二：鸣鹤在阴，其子和之，我有好爵，吾与尔靡之。","六三：得敌，或鼓或罢，或泣或歌。","六四：月既望，马匹亡，无咎。","九五：有孚挛如，无咎。","上九：翰音登于天，贞凶。"]},{"no":62,"name":"雷山小过","guaCi":"亨。利贞。可小事，不可大事。飞鸟遗之音，不宜上宜下，大吉。","yao":["初六：飞鸟以凶。","六二：过其祖，遇其妣；不及其君，遇其臣；无咎。","九三：弗过防之，从或戕之，凶。","九四：无咎，弗过遇之。往厉必戒，勿用永贞。","六五：密云不雨，自我西郊，公弋取彼在穴。","上六：弗遇过之，飞鸟离之，凶，是谓灾眚。"]},{"no":63,"name":"水火既济","guaCi":"亨小。利贞。初吉终乱。","yao":["初九：曳其轮，濡其尾，无咎。","六二：妇丧其茀，勿逐，七日得。","九三：高宗伐鬼方，三年克之，小人勿用。","六四：𦈡有衣袽，终日戒。","九五：东邻杀牛，不如西邻之禴祭，实受其福。","上六：濡其首，厉。"]},{"no":64,"name":"火水未济","guaCi":"亨。小狐汔济，濡其尾，无攸利。","yao":["初六：濡其尾，吝。","九二：曳其轮，贞吉。","六三：未济，征凶，利涉大川。","九四：贞吉，悔亡，震用伐鬼方，三年有赏于大国。","六五：贞吉，无悔，君子之光，有孚，吉。","上九：有孚于饮酒，无咎，濡其首，有孚失是。"]}],"TERMS":{"1900":"010601200204021903060321040504200506052106060622070707230808082309080923100910241108112312071222","1901":"010601210204021903060321040504210506052206060622070807230808082409080924100910241108112312081222","1902":"010601210205021903060321040604210506052206070622070807240808082409080924100910241108112312081223","1903":"010601210205022003070322040604210507052206070622070807240809082409090924100910241108112312081223","1904":"010701210205022003060321040504200506052106060622070707230808082309080923100910241108112312071222","1905":"010601210204021903060321040504210506052206060622070807230808082409080924100910241108112312081222","1906":"010601210205021903060321040604210506052206060622070807240808082409080924100910241108112312081223","1907":"010601210205022003070322040604210507052206070622070807240809082409090924100910241108112312081223","1908":"010701210205022003060321040504200506052106060622070707230808082309080923100910241108112312071222","1909":"010601210204021903060321040504210506052206060622070807230808082409080924100910241108112312081222","1910":"010601210205021903060321040604210506052206060622070807240808082409080924100910241108112312081223","1911":"010601210205022003070322040604210507052206070622070807240809082409090924100910241108112312081223","1912":"010701210205022003060321040504200506052106060622070707230808082309080923100910241108112212071222","1913":"010601200204021903060321040504210506052206060622070807230808082409080923100910241108112312081222","1914":"010601210204021903060321040504210506052206060622070807240808082409080924100910241108112312081223","1915":"010601210205022003060322040604210506052206070622070807240808082409090924100910241108112312081223","1916":"010601210205022003060321040504200506052106060622070707230808082309080923100810241108112212071222","1917":"010601200204021903060321040504210506052106060622070807230808082409080923100910241108112312081222","1918":"010601210204021903060321040504210506052206060622070807240808082409080924100910241108112312081222","1919":"010601210205022003060322040604210506052206070622070807240808082409090924100910241108112312081223","1920":"010601210205022003060321040504200506052106060622070707230808082309080923100810241108112212071222","1921":"010601200204021903060321040504200506052106060622070807230808082409080923100910241108112312071222","1922":"010601210204021903060321040504210506052206060622070807240808082409080924100910241108112312081222","1923":"010601210205021903060321040604210506052206070622070807240808082409090924100910241108112312081223","1924":"010601210205022003060321040504200506052106060622070707230808082309080923100810241108112212071222","1925":"010601200204021903060321040504200506052106060622070807230808082409080923100910241108112312071222","1926":"010601210204021903060321040504210506052206060622070807230808082409080924100910241108112312081222","1927":"010601210205021903060321040604210506052206070622070807240808082409090924100910241108112312081223","1928":"010601210205022003060321040504200506052106060622070707230808082309080923100810231107112212071222","1929":"010601200204021903060321040504200506052106060622070707230808082309080923100910241108112312071222","1930":"010601210204021903060321040504210506052206060622070807230808082409080924100910241108112312081222","1931":"010601210205021903060321040604210506052206070622070807240808082409080924100910241108112312081223","1932":"010601210205022003060321040504200506052106060621070707230808082309080923100810231107112212071222","1933":"010601200204021903060321040504200506052106060622070707230808082309080923100910241108112312071222","1934":"010601210204021903060321040504210506052206060622070807230808082409080924100910241108112312081222","1935":"010601210205021903060321040604210506052206060622070807240808082409080924100910241108112312081223","1936":"010601210205022003060321040504200506052106060621070707230808082309080923100810231107112212071222","1937":"010601200204021903060321040504200506052106060622070707230808082309080923100910241108112312071222","1938":"010601210204021903060321040504210506052206060622070807230808082409080924100910241108112312081222","1939":"010601210205021903060321040604210506052206060622070807240808082409080924100910241108112312081223","1940":"010601210205022003060321040504200506052106060621070707230808082309080923100810231107112212071222","1941":"010601200204021903060321040504200506052106060622070707230808082309080923100910241108112312071222","1942":"010601210204021903060321040504210506052206060622070807230808082409080924100910241108112312081222","1943":"010601210205021903060321040604210506052206060622070807240808082409080924100910241108112312081223","1944":"010601210205022003060321040504200505052106060621070707230808082309080923100810231107112212071222","1945":"010601200204021903060321040504200506052106060622070707230808082309080923100810241108112212071222","1946":"010601200204021903060321040504210506052206060622070807230808082409080923100910241108112312081222","1947":"010601210204021903060321040504210506052206060622070807240808082409080924100910241108112312081223","1948":"010601210205022003050321040504200505052106060621070707230807082309080923100810231107112212071222","1949":"010501200204021903060321040504200506052106060622070707230808082309080923100810241108112212071222","1950":"010601200204021903060321040504200506052106060622070807230808082409080923100910241108112312081222","1951":"010601210204021903060321040504210506052206060622070807240808082409080924100910241108112312081223","1952":"010601210205022003050321040504200505052106060621070707230807082309080923100810231107112212071222","1953":"010501200204021903060321040504200506052106060622070707230808082309080923100810241108112212071222","1954":"010601200204021903060321040504200506052106060622070807230808082409080923100910241108112312071222","1955":"010601210204021903060321040504210506052206060622070807230808082409080924100910241108112312081222","1956":"010601210205022003050320040504200505052106060621070707230807082309080923100810231107112212071222","1957":"010501200204021903060321040504200506052106060622070707230808082309080923100810241108112212071222","1958":"010601200204021903060321040504200506052106060622070707230808082309080923100910241108112312071222","1959":"010601210204021903060321040504210506052206060622070807230808082409080924100910241108112312081222","1960":"010601210205021903050320040504200505052106060621070707230807082309070923100810231107112212071222","1961":"010501200204021903060321040504200506052106060621070707230808082309080923100810231107112212071222","1962":"010601200204021903060321040504200506052106060622070707230808082309080923100910241108112312071222","1963":"010601210204021903060321040504210506052206060622070807230808082409080924100910241108112312081222","1964":"010601210205021903050320040504200505052106060621070707230807082309070923100810231107112212071222","1965":"010501200204021903060321040504200506052106060621070707230808082309080923100810231107112212071222","1966":"010601200204021903060321040504200506052106060622070707230808082309080923100910241108112312071222","1967":"010601210204021903060321040504210506052206060622070807230808082409080924100910241108112312081222","1968":"010601210205021903050320040504200505052106050621070707230807082309070923100810231107112212071222","1969":"010501200204021903060321040504200506052106060621070707230808082309080923100810231107112212071222","1970":"010601200204021903060321040504200506052106060622070707230808082309080923100910241108112312071222","1971":"010601210204021903060321040504210506052206060622070807230808082409080924100910241108112312081222","1972":"010601210205021903050320040504200505052106050621070707230807082309070923100810231107112212071222","1973":"010501200204021903060321040504200505052106060621070707230808082309080923100810231107112212071222","1974":"010601200204021903060321040504200506052106060622070707230808082309080923100910241108112312071222","1975":"010601210204021903060321040504210506052206060622070807230808082409080923100910241108112312081222","1976":"010601210205021903050320040404200505052106050621070707230807082309070923100810231107112212071222","1977":"010501200204021903060321040504200505052106060621070707230807082309080923100810231107112212071222","1978":"010601200204021903060321040504200506052106060622070707230808082309080923100810241108112312071222","1979":"010601200204021903060321040504210506052106060622070807230808082409080923100910241108112312081222","1980":"010601210205021903050320040404200505052106050621070707230807082309070923100810231107112212071222","1981":"010501200204021903060321040504200505052106060621070707230807082309080923100810231107112212071222","1982":"010601200204021903060321040504200506052106060622070707230808082309080923100810241108112212071222","1983":"010601200204021903060321040504200506052106060622070807230808082409080923100910241108112312081222","1984":"010601210204021903050320040404200505052106050621070707220807082309070923100810231107112212071222","1985":"010501200204021903050321040504200505052106060621070707230807082309080923100810231107112212071222","1986":"010501200204021903060321040504200506052106060622070707230808082309080923100810241108112212071222","1987":"010601200204021903060321040504200506052106060622070707230808082409080923100910241108112312071222","1988":"010601210204021903050320040404200505052106050621070707220807082309070923100810231107112212071221","1989":"010501200204021903050320040504200505052106060621070707230807082309070923100810231107112212071222","1990":"010501200204021903060321040504200506052106060621070707230808082309080923100810241108112212071222","1991":"010601200204021903060321040504200506052106060622070707230808082309080923100910241108112312071222","1992":"010601210204021903050320040404200505052106050621070707220807082309070923100810231107112212071221","1993":"010501200204021803050320040504200505052106060621070707230807082309070923100810231107112212071222","1994":"010501200204021903060321040504200506052106060621070707230808082309080923100810231107112212071222","1995":"010601200204021903060321040504200506052106060622070707230808082309080923100910241108112312071222","1996":"010601210204021903050320040404200505052106050621070707220807082309070923100810231107112212071221","1997":"010501200204021803050320040504200505052106050621070707230807082309070923100810231107112212071222","1998":"010501200204021903060321040504200506052106060621070707230808082309080923100810231107112212071222","1999":"010601200204021903060321040504200506052106060622070707230808082309080923100910241108112312071222","2000":"010601210204021903050320040404200505052106050621070707220807082309070923100810231107112212071221","2001":"010501200204021803050320040504200505052106050621070707230807082309070923100810231107112212071222","2002":"010501200204021903060321040504200506052106060621070707230808082309080923100810231107112212071222","2003":"010601200204021903060321040504200506052106060622070707230808082309080923100910241108112312071222","2004":"010601210204021903050320040404200505052106050621070707220807082309070923100810231107112212071221","2005":"010501200204021803050320040504200505052106050621070707230807082309070923100810231107112212071222","2006":"010501200204021903060321040504200505052106060621070707230807082309080923100810231107112212071222","2007":"010601200204021903060321040504200506052106060622070707230808082309080923100910241108112312071222","2008":"010601210204021903050320040404200505052106050621070707220807082309070922100810231107112212071221","2009":"010501200204021803050320040404200505052106050621070707230807082309070923100810231107112212071222","2010":"010501200204021903060321040504200505052106060621070707230807082309080923100810231107112212071222","2011":"010601200204021903060321040504200506052106060622070707230808082309080923100810241108112312071222","2012":"010601210204021903050320040404200505052006050621070707220807082309070922100810231107112212071221","2013":"010501200204021803050320040404200505052106050621070707220807082309070923100810231107112212071222","2014":"010501200204021903060321040504200505052106060621070707230807082309080923100810231107112212071222","2015":"010601200204021903060321040504200506052106060622070707230808082309080923100810241108112212071222","2016":"010601200204021903050320040404190505052006050621070707220807082309070922100810231107112212071221","2017":"010501200203021803050320040404200505052106050621070707220807082309070923100810231107112212071222","2018":"010501200204021903050321040504200505052106060621070707230807082309080923100810231107112212071222","2019":"010501200204021903060321040504200506052106060621070707230808082309080923100810241108112212071222","2020":"010601200204021903050320040404190505052006050621070607220807082209070922100810231107112212071221","2021":"010501200203021803050320040404200505052106050621070707220807082309070923100810231107112212071221","2022":"010501200204021903050320040504200505052106060621070707230807082309070923100810231107112212071222","2023":"010501200204021903060321040504200506052106060621070707230808082309080923100810241108112212071222","2024":"010601200204021903050320040404190505052006050621070607220807082209070922100810231107112212061221","2025":"010501200203021803050320040404200505052106050621070707220807082309070923100810231107112212071221","2026":"010501200204021803050320040504200505052106050621070707230807082309070923100810231107112212071222","2027":"010501200204021903060321040504200506052106060621070707230808082309080923100810231107112212071222","2028":"010601200204021903050320040404190505052006050621070607220807082209070922100810231107112212061221","2029":"010501200203021803050320040404200505052106050621070707220807082309070923100810231107112212071221","2030":"010501200204021803050320040504200505052106050621070707230807082309070923100810231107112212071222","2031":"010501200204021903060321040504200506052106060621070707230808082309080923100810231107112212071222","2032":"010601200204021903050320040404190505052006050621070607220807082209070922100810231107112212061221","2033":"010501200203021803050320040404200505052106050621070707220807082309070923100810231107112212071221","2034":"010501200204021803050320040504200505052106050621070707230807082309070923100810231107112212071222","2035":"010501200204021903060321040504200505052106060621070707230807082309080923100810231107112212071222","2036":"010601200204021903050320040404190505052006050621070607220807082209070922100810231107112212061221","2037":"010501200203021803050320040404200505052106050621070707220807082309070923100810231107112212071221","2038":"010501200204021803050320040504200505052106050621070707230807082309070923100810231107112212071222","2039":"010501200204021903060321040504200505052106060621070707230807082309080923100810231107112212071222","2040":"010601200204021903050320040404190505052006050621070607220807082209070922100810231107112212061221","2041":"010501200203021803050320040404200505052006050621070707220807082309070922100810231107112212071221","2042":"010501200204021803050320040404200505052106050621070707230807082309070923100810231107112212071222","2043":"010501200204021903060321040504200505052106060621070707230807082309080923100810231107112212071222","2044":"010601200204021903050320040404190505052006050621070607220807082209070922100710231107112212061221","2045":"010501200203021803050320040404190505052006050621070707220807082309070922100810231107112212071221","2046":"010501200204021803050320040404200505052106050621070707220807082309070923100810231107112212071222","2047":"010501200204021903060321040504200505052106060621070707230807082309080923100810231107112212071222","2048":"010601200204021903050320040404190505052006050620070607220807082209070922100710231107112112061221","2049":"010501190203021803050320040404190505052006050621070607220807082209070922100810231107112212071221","2050":"010501200203021803050320040404200505052106050621070707220807082309070923100810231107112212071222","2051":"010501200204021903050320040504200505052106060621070707230807082309070923100810231107112212071222","2052":"010501200204021903050320040404190505052006050620070607220807082209070922100710231107112112061221","2053":"010501190203021803050320040404190505052006050621070607220807082209070922100810231107112212071221","2054":"010501200203021803050320040404200505052106050621070707220807082309070923100810231107112212071222","2055":"010501200204021903050320040504200505052106050621070707230807082309070923100810231107112212071222","2056":"010501200204021903050320040404190505052006050620070607220807082209070922100710231107112112061221","2057":"010501190203021803050320040404190505052006050621070607220807082209070922100810231107112212061221","2058":"010501200203021803050320040404200505052106050621070707220807082309070923100810231107112212071221","2059":"010501200204021903050320040504200505052106050621070707230807082309070923100810231107112212071222","2060":"010501200204021903050320040404190505052006050620070607220807082209070922100710221106112112061221","2061":"010501190203021803050320040404190505052006050621070607220807082209070922100810231107112212061221","2062":"010501200203021803050320040404200505052106050621070707220807082309070923100810231107112212071221","2063":"010501200204021803050320040504200505052106050621070707230807082309070923100810231107112212071222","2064":"010501200204021903050320040404190505052006050620070607220807082209070922100710221106112112061221","2065":"010501190203021803050320040404190505052006050621070607220807082209070922100810231107112212061221","2066":"010501200203021803050320040404200505052106050621070707220807082309070923100810231107112212071221","2067":"010501200204021803050320040504200505052106050621070707230807082309070923100810231107112212071222","2068":"010501200204021903050320040404190504052006050620070607220806082209070922100710221106112112061221","2069":"010501190203021803050320040404190505052006050621070607220807082209070922100810231107112212061221","2070":"010501200203021803050320040404200505052006050621070707220807082309070922100810231107112212071221","2071":"010501200204021803050320040504200505052106050621070707230807082309070923100810231107112212071222","2072":"010501200204021903050320040404190504052006050620070607220806082209070922100710221106112112061221","2073":"010501190203021803050320040404190505052006050621070607220807082209070922100710231107112212061221","2074":"010501200203021803050320040404200505052006050621070707220807082309070922100810231107112212071221","2075":"010501200204021803050320040404200505052106050621070707220807082309070923100810231107112212071222","2076":"010501200204021903050320040404190504052006050620070607220806082209070922100710221106112112061221","2077":"010501190203021803050320040404190505052006050621070607220807082209070922100710231107112212061221","2078":"010501200203021803050320040404190505052006050621070607220807082309070922100810231107112212071221","2079":"010501200204021803050320040404200505052106050621070707220807082309070923100810231107112212071222","2080":"010501200204021903050320040404190504052006050620070607220806082209070922100710221106112112061221","2081":"010501190203021803050320040404190505052006050620070607220807082209070922100710231107112112061221","2082":"010501200203021803050320040404190505052006050621070607220807082209070922100810231107112212071221","2083":"010501200203021803050320040404200505052106050621070707220807082309070923100810231107112212071222","2084":"010501200204021903040319040404190504052006050620070607220806082209060922100710221106112112061221","2085":"010401190203021803050320040404190505052006050620070607220807082209070922100710231107112112061221","2086":"010501190203021803050320040404190505052006050621070607220807082209070922100810231107112212071221","2087":"010501200203021803050320040404200505052106050621070707220807082309070923100810231107112212071222","2088":"010501200204021903040319040404190504052006040620070607220806082209060922100710221106112112061221","2089":"010401190203021803050320040404190505052006050620070607220807082209070922100710231107112112061221","2090":"010501190203021803050320040404190505052006050621070607220807082209070922100810231107112212061221","2091":"010501200203021803050320040404200505052106050621070707220807082309070923100810231107112212071221","2092":"010501200204021903040319040404190504052006040620070607220806082209060922100710221106112112061221","2093":"010401190203021803050320040404190505052006050620070607220807082209070922100710221106112112061221","2094":"010501190203021803050320040404190505052006050621070607220807082209070922100810231107112212061221","2095":"010501200203021803050320040404200505052106050621070707220807082309070923100810231107112212071221","2096":"010501200204021803040319040404190504052006040620070607220806082209060922100710221106112112061221","2097":"010401190203021803050320040404190505052006050620070607220806082209070922100710221106112112061221","2098":"010501190203021803050320040404190505052006050621070607220807082209070922100810231107112212061221","2099":"010501200203021803050320040404200505052106050621070707220807082309070923100810231107112212071221","2100":"010501200204021803050320040504200505052106050621070707230807082309070923100810231107112212071222"}};
+
+/* =====================================================================
+   core.js — 交互稿核心：图标 / 图标数据 / 梅花易数引擎 / 断语 / 面相 / 岁序 / 状态
+   规则与文案与 src/ 下真实代码逐条对齐（引擎移植自 src/engine/meihua.ts 与 src/engine/face.ts）
+   ===================================================================== */
+const IC = {
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>',
+  book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 21a2 2 0 012-2h13"/><path d="M8 7h7M8 11h5"/></svg>',
+  about: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.6" r=".9" fill="currentColor" stroke="none"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
+  chev: '<svg class="chev" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+  close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+};
+const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------------- 梅花易数引擎（移植自 src/engine/meihua.ts，规则一致） ---------------- */
+const ENGINE_VERSION = '0.2.0';
+const TRI = {
+  1: { n: '乾', s: '☰', nat: '天', wy: '金', lines: [1, 1, 1] },
+  2: { n: '兑', s: '☱', nat: '泽', wy: '金', lines: [1, 1, 0] },
+  3: { n: '离', s: '☲', nat: '火', wy: '火', lines: [1, 0, 1] },
+  4: { n: '震', s: '☳', nat: '雷', wy: '木', lines: [1, 0, 0] },
+  5: { n: '巽', s: '☴', nat: '风', wy: '木', lines: [0, 1, 1] },
+  6: { n: '坎', s: '☵', nat: '水', wy: '水', lines: [0, 1, 0] },
+  7: { n: '艮', s: '☶', nat: '山', wy: '土', lines: [0, 0, 1] },
+  8: { n: '坤', s: '☷', nat: '地', wy: '土', lines: [0, 0, 0] },
+};
+const TRI_BY_NAME = {};
+Object.keys(TRI).forEach((k) => { TRI_BY_NAME[TRI[Number(k)].n] = Number(k); });
+const HEX = {}, HEX_BY_LINES = {}, HEX_BY_NO = {};
+DATA.HEX_SRC.forEach(([k, no, name, ci]) => {
+  const upper = TRI_BY_NAME[k[0]], lower = TRI_BY_NAME[k[1]];
+  const lines = TRI[lower].lines.concat(TRI[upper].lines);
+  HEX[k] = { no, name, upper, lower, lines, guaCi: ci, gist: DATA.GIST[no] };
+  HEX_BY_LINES[lines.join('')] = HEX[k];
+  HEX_BY_NO[no] = HEX[k];
+});
+const SHENG = { 金: '水', 水: '木', 木: '火', 火: '土', 土: '金' };
+const KE = { 木: '土', 土: '水', 水: '火', 火: '金', 金: '木' };
+const num8 = (n) => { const r = n % 8; return r === 0 ? 8 : r; };
+const num6 = (n) => { const r = n % 6; return r === 0 ? 6 : r; };
+function hexFromLines(lines) {
+  const h = HEX_BY_LINES[lines.join('')];
+  return h ? Object.assign({}, h) : { no: 0, name: '未知卦', gist: '', upper: 0, lower: 0, lines: [], guaCi: '' };
+}
+function tiYongOf(lines, moving) {
+  const lowerLines = lines.slice(0, 3), upperLines = lines.slice(3, 6);
+  const movingInLower = moving <= 3;
+  const yongLines = movingInLower ? lowerLines : upperLines;
+  const tiLines = movingInLower ? upperLines : lowerLines;
+  const findTri = (ls) => ({ '111': 1, '110': 2, '101': 3, '100': 4, '011': 5, '010': 6, '001': 7 })[ls.join('')] || 8;
+  const yong = findTri(yongLines), ti = findTri(tiLines);
+  const tiWx = TRI[ti].wy, yongWx = TRI[yong].wy;
+  let rel;
+  if (tiWx === yongWx) rel = '比和';
+  else if (SHENG[yongWx] === tiWx) rel = '用生体';
+  else if (SHENG[tiWx] === yongWx) rel = '体生用';
+  else if (KE[tiWx] === yongWx) rel = '体克用';
+  else rel = '用克体';
+  return { ti, yong, tiName: TRI[ti].n, yongName: TRI[yong].n, tiWx, yongWx, rel, movingInLower };
+}
+function buildCast(lines, moving, meta) {
+  const ben = hexFromLines(lines);
+  const huLower = lines.slice(1, 4), huUpper = lines.slice(2, 5);
+  const hu = Object.assign({}, HEX_BY_LINES[huLower.concat(huUpper).join('')]);
+  const bianLines = lines.slice();
+  bianLines[moving - 1] = bianLines[moving - 1] ? 0 : 1;
+  const bian = Object.assign({}, HEX_BY_LINES[bianLines.join('')]);
+  const tiYong = tiYongOf(lines, moving);
+  return { engineVersion: ENGINE_VERSION, ben, hu, bian, moving, tiYong, lines: lines.slice(), bianLines, meta, trace: [] };
+}
+const LUNAR_MONTH = { '正': 1, '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10, '十一': 11, '冬': 11, '腊': 12, '十二': 12 };
+function lunarOf(date) {
+  const parts = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', { year: 'numeric', month: 'long', day: 'numeric' }).formatToParts(date);
+  const get = (t) => (parts.find((p) => p.type === t) || {}).value || '';
+  const year = parseInt(get('relatedYear'), 10);
+  const monthRaw = get('month');
+  const isLeap = monthRaw.indexOf('闰') >= 0;
+  const mDigits = monthRaw.match(/\d+/);
+  let month;
+  if (mDigits) month = parseInt(mDigits[0], 10);
+  else month = LUNAR_MONTH[monthRaw.replace('月', '').replace('闰', '')] || 1;
+  const day = parseInt(get('day'), 10);
+  return { year, month, day, isLeap, monthRaw };
+}
+const BRANCH = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+const yearBranch = (lunarYear) => ((lunarYear - 4) % 12 + 12) % 12 + 1;
+const hourBranch = (hour) => Math.floor(((hour + 1) % 24) / 2) + 1;
+const pad2 = (n) => String(n).padStart(2, '0');
+function formatDate(dt) { return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())} ${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`; }
+function castByTime(dt) {
+  const lunar = lunarOf(dt);
+  const yb = yearBranch(lunar.year);
+  const hb = hourBranch(dt.getHours());
+  const upperN = num8(yb + lunar.month + lunar.day);
+  const lowerN = num8(yb + lunar.month + lunar.day + hb);
+  const moving = num6(yb + lunar.month + lunar.day + hb);
+  const lines = TRI[lowerN].lines.concat(TRI[upperN].lines);
+  const cast = buildCast(lines, moving, {
+    method: 'time', when: formatDate(dt),
+    lunar: `农历${lunar.year}年${lunar.monthRaw}${lunar.day}日`,
+    yearBranch: BRANCH[yb - 1] + '年（' + yb + '）',
+    month: lunar.month + '月', day: lunar.day + '日',
+    hourBranch: BRANCH[hb - 1] + '时（' + hb + '）',
+  });
+  cast.trace = [
+    `年支 ${BRANCH[yb - 1]}=${yb}，月 ${lunar.month}，日 ${lunar.day}，时支 ${BRANCH[hb - 1]}=${hb}`,
+    `上卦 =（年支 ${yb} + 月 ${lunar.month} + 日 ${lunar.day}）÷ 8 余 ${upperN} → ${TRI[upperN].n}${TRI[upperN].nat}`,
+    `下卦 =（${yb} + ${lunar.month} + ${lunar.day} + ${hb}）÷ 8 余 ${lowerN} → ${TRI[lowerN].n}${TRI[lowerN].nat}`,
+    `动爻 =（${yb} + ${lunar.month} + ${lunar.day} + ${hb}）÷ 6 余 ${moving} → 第 ${moving} 爻`,
+    `本卦 ${cast.ben.name} → 互卦 ${cast.hu.name} → 变卦 ${cast.bian.name}；体 ${cast.tiYong.tiName}${cast.tiYong.tiWx}，用 ${cast.tiYong.yongName}${cast.tiYong.yongWx}，${cast.tiYong.rel}`,
+  ];
+  return cast;
+}
+function castByNumbers(a, b, method) {
+  const upperN = num8(a), lowerN = num8(b), moving = num6(a + b);
+  const lines = TRI[lowerN].lines.concat(TRI[upperN].lines);
+  const cast = buildCast(lines, moving, { method, a, b });
+  cast.trace = [
+    `上卦数 ${a} ÷ 8 余 ${upperN} → ${TRI[upperN].n}${TRI[upperN].nat}`,
+    `下卦数 ${b} ÷ 8 余 ${lowerN} → ${TRI[lowerN].n}${TRI[lowerN].nat}`,
+    `动爻 =（${a} + ${b}）÷ 6 余 ${moving} → 第 ${moving} 爻`,
+    `本卦 ${cast.ben.name} → 互卦 ${cast.hu.name} → 变卦 ${cast.bian.name}；体 ${cast.tiYong.tiName}${cast.tiYong.tiWx}，用 ${cast.tiYong.yongName}${cast.tiYong.yongWx}，${cast.tiYong.rel}`,
+  ];
+  return cast;
+}
+function castByHexNo(no, moving) {
+  const ben = HEX_BY_NO[no];
+  if (!ben || !Number.isInteger(moving) || moving < 1 || moving > 6) return null;
+  const cast = buildCast(ben.lines, moving, { method: 'share' });
+  cast.topic = '其它';
+  cast.trace = [
+    `由分享二维码还原：本卦 ${cast.ben.name}（第 ${cast.ben.no} 卦），动第 ${moving} 爻；不含所问之事`,
+    `本卦 ${cast.ben.name} → 互卦 ${cast.hu.name} → 变卦 ${cast.bian.name}；体 ${cast.tiYong.tiName}${cast.tiYong.tiWx}，用 ${cast.tiYong.yongName}${cast.tiYong.yongWx}，${cast.tiYong.rel}`,
+  ];
+  return cast;
+}
+
+/* ---------------- 断语与 AI 演示文案（移植自 src/data/reading.ts、src/interpreter/demo.ts） ---------------- */
+const TOPICS = ['工作', '生活', '感情', '学习', '人际沟通', '其它'];
+const REL_TEXT = {
+  '比和': {
+    '工作': '手头的事与你的节奏比较同频，适合把已有计划稳步推进。', '生活': '日常状态平稳，适合把生活里的小事理顺。', '感情': '彼此步调相近，适合坦诚说说各自的想法。',
+    '学习': '理解与吸收较顺，适合把知识往深处走一步。', '人际沟通': '容易同频，是坦白交流的好时机。', '其它': '整体较顺，按既定节奏走即可。',
+  },
+  '体克用': {
+    '工作': '你对局面较有掌控感，能主导进展，但别太用力。', '生活': '你能安排好手头的事，适合主动做一个小改变。', '感情': '你在关系里更能拿主意，记得给对方留空间。',
+    '学习': '你能抓住重点，适合主动输出与练习。', '人际沟通': '你在交流中较有主动权，注意分寸与对方感受。', '其它': '主控在己，可积极着手。',
+  },
+  '用生体': {
+    '工作': '外部条件与同事的支持较有利，适合求助与合作。', '生活': '身边的资源在帮你，适合顺势把事办成。', '感情': '对方在释放善意，适合主动表达与回应。',
+    '学习': '老师、资料或同伴的帮助较明显，别独自硬啃。', '人际沟通': '对方较愿意配合，适合把话说清楚。', '其它': '有外力相助，可顺势而为。',
+  },
+  '体生用': {
+    '工作': '眼下偏投入，先把该做的做好，回报会稍后显现。', '生活': '你花在事情上的心力较多，记得也照顾自己。', '感情': '你付出较多，记得把需要也说出口。',
+    '学习': '投入时间会有回报，先别急着看结果。', '人际沟通': '你在主动维系这段关系，也照顾好自己的感受。', '其它': '宜先耕耘，后言收获。',
+  },
+  '用克体': {
+    '工作': '外部压力较明显，宜先稳住节奏、少做硬碰硬的决定。', '生活': '杂事带来的牵扯偏多，适合先减负再安排。', '感情': '容易遇到分歧或压力，宜多听少争、先看事实。',
+    '学习': '任务或难度偏大，适合放慢一步、拆小目标。', '人际沟通': '沟通里阻力偏多，宜先观察、别急着定论。', '其它': '外部约束偏多，宜守不宜攻。',
+  },
+};
+const ADVICE = {
+  '比和': ['把想法写成一条今天就能做的小步骤。', '保持现在的节奏，不用加码。', '找一位信任的人说说你的打算。'],
+  '体克用': ['动手前先确认：哪一步是你真正能掌控的？', '给自己留一点余地，不要把弦绷满。', '把注意力放回你能改变的部分。'],
+  '用生体': ['主动去问、去借力，别独自扛。', '把收到的帮助记下来，择日回馈。', '顺着已有的势，别另起炉灶。'],
+  '体生用': ['先确认这份投入是不是你愿意的。', '设一个止损或观察的时间点。', '照顾好自己，再去照顾事情。'],
+  '用克体': ['这几天少做重大决定，先观察。', '把压力说清楚：具体卡在哪一步？', '找一个能给你不同视角的人聊聊。'],
+};
+const REL_TAG = { '比和': '同气 · 节奏相近', '体克用': '主导 · 尚需用力', '用生体': '外力 · 可借势', '体生用': '投入 · 先耕耘', '用克体': '承压 · 宜守缓行' };
+function buildReading(cast, topic) {
+  const rel = cast.tiYong.rel, b = cast.ben;
+  const tp = (topic && REL_TEXT[rel][topic]) ? topic : '其它';
+  const p0 = REL_TEXT[rel][tp];
+  const hash = (b.no * 7 + cast.moving * 3 + (TOPICS.indexOf(tp) + 1)) % 3;
+  const gistLine = `本卦「${b.name}」：${b.gist}`;
+  const adviceText = ADVICE[rel][hash];
+  const points = [
+    gistLine,
+    `${cast.tiYong.rel}（体${cast.tiYong.tiName}${cast.tiYong.tiWx} / 用${cast.tiYong.yongName}${cast.tiYong.yongWx}）：${p0}`,
+    `可以试着做：${adviceText}`,
+  ];
+  return { rel, p0, points, hash, topic: tp, sourceId: 'wenxiang.advice.v1', advice: adviceText, gist: b.gist };
+}
+function buildAiDemo(cast, reading) {
+  const rel = cast.tiYong.rel;
+  const tag = REL_TAG[rel] || '';
+  const gist = reading.gist || cast.ben.gist || '';
+  const relPart = tag ? `${rel} · ${tag}` : rel;
+  const text = `换一种更口语的说法：这一卦是「${cast.ben.name}」，${gist}（${relPart}）${reading.p0}不妨先从这一小步做起：${reading.advice || ''}`;
+  return { text, label: 'AI 辅助表达 · 演示模式', notice: '演示文案：由本机规则模板改写生成，未联网、未调用任何模型、未发送任何数据。', fromModel: false };
+}
+const AI_LABEL = 'AI 辅助表达 · 内容经规则核对';
+const AI_DEMO_BADGE = '演示 · 未调用模型';
+
+/* ---------------- 面相（移植自 src/data/face.ts、src/engine/face.ts） ---------------- */
+const QUESTIONS = [
+  { k: '三停', dim: '三停比例', q: '照镜平视：发际线到眉、眉到鼻底、鼻底到下巴，哪一段看起来偏长？', o: ['上停（额头一带）偏长', '中停（眉到鼻尖）偏长', '下停（鼻底到下巴）偏长', '三段大致相近'] },
+  { k: '三停', dim: '脸型', q: '整体看脸部轮廓，你的脸型更接近？', o: ['圆形 / 脸长宽相近', '方形 / 下颌较宽', '长形 / 脸长明显大于宽', '鹅蛋 / 上宽下窄'] },
+  { k: '五岳', dim: '额头', q: '正面看，你的额头形态更接近？', o: ['宽阔饱满', '高低适中', '偏窄或发际线较低'] },
+  { k: '五岳', dim: '颧骨', q: '正面看，颧骨的存在感更接近？', o: ['明显、有支撑感', '柔和不突出', '两侧略不对称'] },
+  { k: '五岳', dim: '下颌', q: '侧面或正面看，下颌线条更接近？', o: ['圆润有肉', '方圆分明', '偏尖或线条收窄'] },
+  { k: '五官', dim: '眉', q: '你的眉毛天然形态更接近？', o: ['清疏分明', '浓密偏粗', '眉形偏弯', '较淡或稀疏'] },
+  { k: '五官', dim: '眼', q: '平视镜中，你的眼神状态更接近？', o: ['清亮专注', '平和沉静', '灵动外放', '略显疲惫'] },
+  { k: '五官', dim: '鼻', q: '你的鼻部形态更接近？', o: ['鼻梁挺直', '鼻头圆润有肉', '鼻翼较宽', '小巧适中'] },
+  { k: '五官', dim: '口唇', q: '静止时，你的唇形更接近？', o: ['唇形分明、厚薄适中', '偏厚', '偏薄', '嘴角自然微垂'] },
+  { k: '五官', dim: '耳', q: '正面看，你的耳廓更接近？', o: ['耳廓厚实', '贴脑不显', '向外展开', '偏薄偏小'] },
+  { k: '三停', dim: '发际', q: '发际线形态更接近？', o: ['圆弧整齐', '方整', '自然不齐'] },
+  { k: '五岳', dim: '气色描述', q: '最近照镜时，面部整体给人的第一感受更接近？（仅作传统描述，不涉及健康判断）', o: ['光泽明润', '略偏黄暗', '偏白清冷', '微微泛红'] },
+  { k: '神态', dim: '整体神态', q: '别人初次见你时，最常形容你的神态是？', o: ['从容稳重', '思虑偏多', '明朗活泼', '安静内敛'] },
+  { k: '神态', dim: '站姿与气度', q: '走路或站立时，你更习惯？', o: ['抬头挺胸', '平实自然', '微微含胸', '动作轻快'] },
+  { k: '神态', dim: '给人的整体印象', q: '用一句话形容你最近常被提起的气质？', o: ['靠谱、能扛事', '温和、好相处', '敏锐、反应快', '安静、有距离感'] },
+];
+const FACE_RULES = {
+  '三停上停': { id: 'F-01', text: '头顶至眉际为上停，传统相学以“天”位拟之，主观察一个人的思虑与抱负之象。', src: '《麻衣神相》卷上 · 天中至印堂（通行本题解）', advice: '把宏大的想法拆成本周可落的一步，会更有力量。' },
+  '三停中停': { id: 'F-02', text: '眉至鼻底为中停，传统以“人”位拟之，主行动与人际的气象。', src: '《麻衣神相》卷上 · 中停论（通行本题解）', advice: '多留意身边人的反馈，你的力量常在合作中被放大。' },
+  '三停下停': { id: 'F-03', text: '鼻底至下巴为下停，传统以“地”位拟之，主根基与承载之象。', src: '《麻衣神相》卷上 · 下停论（通行本题解）', advice: '把生活节奏与作息稳住，根基自然厚实。' },
+  '脸型圆': { id: 'F-04', text: '相书以圆润为柔和、厚实之描述，不做优劣评判。', src: '《冰鉴》形貌章 · 后学整理', advice: '发挥你的亲和力，同时在需要坚持时为自己设边界。' },
+  '脸型方': { id: 'F-05', text: '方圆分明者，古书多与“金”“土”之性并论，言其稳重有度。', src: '《冰鉴》形貌章 · 后学整理', advice: '你的定力是长项，偶尔柔软一些，合作会更顺。' },
+  '脸型长': { id: 'F-06', text: '脸形修长者，古书多以“木”之性拟之，取舒展、向上之意。', src: '《冰鉴》形貌章 · 后学整理', advice: '给想法搭一个结构，你的思路会走得更远。' },
+  '脸型鹅蛋': { id: 'F-07', text: '鹅蛋之形，古称“上下相称”，取中正和谐之象。', src: '《神相全编》形貌部 · 通行本题解', advice: '保持你已有的平衡感，不必迎合单一标准。' },
+  '神态从容': { id: 'F-08', text: '《冰鉴》谓“一身精神，具乎两目；一身骨相，具乎面部”，神态之静，古称有“涵养”。', src: '《冰鉴》神骨章', advice: '留出独处与整理的时间，让从容更稳定。' },
+  '目光平和': { id: 'F-09', text: '眼神平和沉静，传统描述为“神内敛而不外露”，主内心稳定之态。', src: '《冰鉴》神骨章', advice: '在表达时多给出一点主动，别人更容易接住你的想法。' },
+  '眉眼清疏': { id: 'F-10', text: '眉清目秀之象，古书多与“清明”“有条理”相联系，属中性描述。', src: '《神相全编》眉眼部（通行本题解）', advice: '把你观察到的东西记下来，条理是你的优势。' },
+};
+const SKIP_LABEL = '暂未观察到（跳过本题）';
+const GENERIC_ITEM = { lead: '综合观察：', id: 'F-GEN', text: '这次没有命中具体的观察条目——这完全没问题。传统相学重“观其大概”，不妨下次照镜时先看三停是否匀称、神态是否放松。', src: '《冰鉴》神骨章 · 学习提示', advice: '观察本身比结论重要；给自己一点时间。' };
+function faceCounts(answers) {
+  const answered = QUESTIONS.filter((_, i) => (answers[i] ?? -1) >= 0).length;
+  const skipped = Object.values(answers).filter((v) => v === -1).length;
+  return { answered, skipped };
+}
+function computeFace(answers) {
+  const picked = (i) => { const v = answers[i]; return v !== undefined && v >= 0 ? v : undefined; };
+  const items = [];
+  const add = (rule, lead) => { if (rule) items.push(Object.assign({ lead }, rule)); };
+  const answerText = (i) => { const p = picked(i); return p !== undefined ? QUESTIONS[i].o[p] : null; };
+  const t = picked(0);
+  if (t === 0) add(FACE_RULES['三停上停'], `三停以${answerText(0)}为主：`);
+  else if (t === 1) add(FACE_RULES['三停中停'], `三停以${answerText(0)}为主：`);
+  else if (t === 2) add(FACE_RULES['三停下停'], `三停以${answerText(0)}为主：`);
+  const f = picked(1);
+  if (f === 0) add(FACE_RULES['脸型圆'], '脸型：');
+  else if (f === 1) add(FACE_RULES['脸型方'], '脸型：');
+  else if (f === 2) add(FACE_RULES['脸型长'], '脸型：');
+  else if (f === 3) add(FACE_RULES['脸型鹅蛋'], '脸型：');
+  if (picked(5) === 0) add(FACE_RULES['眉眼清疏'], '眉：');
+  if (picked(12) === 0) add(FACE_RULES['神态从容'], '整体神态：');
+  else if (picked(12) === 3) add(FACE_RULES['目光平和'], '整体神态：');
+  if (items.length === 0) items.push(Object.assign({}, GENERIC_ITEM, { generic: true }));
+  const c = faceCounts(answers);
+  return { items, answers, skippedCount: c.skipped, answered: c.answered, ts: Date.now() };
+}
+
+/* ---------------- 岁序（v0.6.0 新增 · 草案 engine/sui.ts 的逻辑） ---------------- */
+const GAN = '甲乙丙丁戊己庚辛壬癸';
+const ZHI = '子丑寅卯辰巳午未申酉戌亥';
+const SX = ['鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', '猴', '鸡', '狗', '猪'];
+const NAYIN = ['海中金', '炉中火', '大林木', '路旁土', '剑锋金', '山头火', '涧下水', '城头土', '白蜡金', '杨柳木', '泉中水', '屋上土', '霹雳火', '松柏木', '长流水', '沙中金', '山下火', '平地木', '壁上土', '金箔金', '覆灯火', '天河水', '大驿土', '钗钏金', '桑柘木', '大溪水', '沙中土', '天上火', '石榴木', '大海水'];
+const GAN_WX = ['木', '木', '火', '火', '土', '土', '金', '金', '水', '水'];
+const ZHI_WX = ['水', '土', '木', '木', '土', '火', '火', '土', '金', '金', '土', '水'];
+const ZHI_MONTH = ['冬月', '腊月', '正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月'];
+/* 二十四节气表：由 build.mjs 从 src/data/solar-terms.json 注入（与产品同一份表，1900–2100，东八区按日） */
+const TERMS = DATA.TERMS;
+const TERM_NAMES = ['小寒', '大寒', '立春', '雨水', '惊蛰', '春分', '清明', '谷雨', '立夏', '小满', '芒种', '夏至', '小暑', '大暑', '立秋', '处暑', '白露', '秋分', '寒露', '霜降', '立冬', '小雪', '大雪', '冬至'];
+const JIE = { '立春': 2, '惊蛰': 3, '清明': 4, '立夏': 5, '芒种': 6, '小暑': 7, '立秋': 8, '白露': 9, '寒露': 10, '立冬': 11, '大雪': 0, '小寒': 1 };
+function termList(year) {
+  const row = TERMS[year];
+  if (!row || row.length !== 96) return [];
+  const out = [];
+  for (let i = 0; i < 24; i++) { const md = row.slice(i * 4, i * 4 + 4); out.push({ name: TERM_NAMES[i], date: new Date(year, Number(md.slice(0, 2)) - 1, Number(md.slice(2, 4))) }); }
+  return out;
+}
+function termDate(year, name) { const t = termList(year).find((x) => x.name === name); return t ? t.date : null; }
+function gzOfIndex(i) {
+  i = ((i % 60) + 60) % 60;
+  return { idx: i, gz: GAN[i % 10] + ZHI[i % 12], gan: GAN[i % 10], zhi: ZHI[i % 12], ganIdx: i % 10, zhiIdx: i % 12, sx: SX[i % 12], nayin: NAYIN[Math.floor(i / 2)], ganWx: GAN_WX[i % 10], zhiWx: ZHI_WX[i % 12] };
+}
+function yearGZ(year) { return gzOfIndex((year - 4 + 60000) % 60); }
+function suiYear(date) {
+  const y = date.getFullYear();
+  const lc = termDate(y, '立春');
+  const gy = (lc && date.getTime() < lc.getTime()) ? y - 1 : y;
+  return Object.assign({ year: gy, next: yearGZ(gy + 1) }, yearGZ(gy));
+}
+function suiMonth(date) {
+  const y = date.getFullYear();
+  const cands = [];
+  [y - 1, y].forEach((yy) => termList(yy).forEach((t) => { if (t.name in JIE && t.date.getTime() <= date.getTime()) cands.push(t); }));
+  cands.sort((a, b) => b.date - a.date);
+  const jie = cands[0];
+  const yg = suiYear(date);
+  const firstGan = (yg.ganIdx % 5) * 2 + 2;
+  const br = JIE[jie.name];
+  const off = (br - 2 + 12) % 12;
+  const ganIdx = (firstGan + off) % 10;
+  return { gz: GAN[ganIdx] + ZHI[br], gan: GAN[ganIdx], zhi: ZHI[br], ganIdx, zhiIdx: br, jie: jie.name, monthName: ZHI_MONTH[br] };
+}
+function suiDay(date) {
+  const t = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  const diff = Math.round((t - Date.UTC(2000, 0, 1)) / 86400000);
+  return gzOfIndex(54 + diff); // 锚点：2000-01-01 为戊午日
+}
+function suiTermNow(date) {
+  const y = date.getFullYear();
+  const all = [...termList(y - 1), ...termList(y), ...termList(y + 1)];
+  const today = new Date(y, date.getMonth(), date.getDate());
+  let cur = all[0], next = null;
+  for (const t of all) { if (t.date.getTime() <= today.getTime()) cur = t; }
+  for (const t of all) { if (t.date.getTime() > today.getTime()) { next = t; break; } }
+  return { cur, next, days: next ? Math.round((next.date - today) / 86400000) : 0 };
+}
+const LIUHE = { 0: 1, 1: 0, 2: 11, 3: 10, 4: 9, 5: 8, 6: 7, 7: 6, 8: 5, 9: 4, 10: 3, 11: 2 };
+function birthSui(year, curYearGZ) {
+  if (!(year >= 1900 && year <= 2100)) return null;
+  const b = yearGZ(year);
+  const diff = ((b.zhiIdx - curYearGZ.zhiIdx) % 12 + 12) % 12;
+  let rel = '', text = '';
+  if (diff === 0) { rel = '本命年'; text = `与今年同为${b.zhi}支，传统称「本命年」，也叫「值太岁」。`; }
+  else if (diff === 6) { rel = '冲太岁'; text = `与今年${curYearGZ.zhi}支相差六位（${b.zhi}与${curYearGZ.zhi}相冲），传统称「冲太岁」。`; }
+  else if (LIUHE[b.zhiIdx] === curYearGZ.zhiIdx) { rel = '六合'; text = `与今年${curYearGZ.zhi}支为六合（${b.zhi}与${curYearGZ.zhi}相合）。`; }
+  else { rel = '无特殊关系'; text = `与今年${curYearGZ.zhi}支没有同支、相冲或六合的关系。`; }
+  return Object.assign({ year }, b, { rel, text });
+}
+
+/* ---------------- 全局状态 ---------------- */
+const S = {
+  view: 'home',
+  tab: 'home',
+  ageAck: true,
+  gateOpen: false, gateDenied: false,
+  quiz: { idx: 0, answers: {}, started: false },
+  faceResult: null,
+  cast: { method: null, time: Date.now(), report: [null, null], numbers: [null, null], topic: '工作', matter: '', result: null },
+  castGateAck: false, savedCast: false, shared: false, recBack: 'records',
+  records: [],
+  currentRec: null, filter: '全部',
+  modal: null, toast: null,
+  openSrc: null, fbNote: '', savedShow: false,
+  ai: { key: false, provider: 'agnes', model: 'agnes-2.5-flash', allowMatter: false, confirmMatter: false, keyInput: '' },
+  birthYear: '', yearSel: null,
+  noteOn: true, recBackup: null,
+};
+let toastTimer = null;
+
+/* ---------------- 通用工具 ---------------- */
+const fmtTs = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+const fmtDue = (ts) => { const d = new Date(ts); return `${d.getMonth() + 1}月${d.getDate()}日`; };
+const fmtDay = (d) => `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate()} 日`;
+const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
+const dtLocalInput = (dt) => `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}T${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`;
+const formatWhen = (dt) => `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())} ${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`;
+function sanitizeNum(v) { const n = Number(v); if (!Number.isFinite(n)) return null; const f = Math.floor(n); if (f < 1 || f > 999) return null; return f; }
+function randNum() { const b = new Uint32Array(1); crypto.getRandomValues(b); return (b[0] % 999) + 1; }
+const methodLabel = (m) => (m === 'time' ? '时间起卦' : m === 'report' ? '报数起卦' : m === 'share' ? '分享回看' : '数字起卦');
+const countDue = (records, now = Date.now()) => records.filter((r) => r.due && r.due <= now && !r.feedback).length;
+const recById = (id) => S.records.find((r) => r.id === id);
+const yaoName = (n) => ['初爻', '二爻', '三爻', '四爻', '五爻', '上爻'][n - 1];
+function drawHex(lines, moving, big) {
+  const rows = lines.slice().reverse().map((v, ri) => {
+    const idx = lines.length - ri;
+    const inner = v ? '<i></i>' : '<i></i><i></i>';
+    const mk = moving === idx ? `<span class="mk">动${big ? '·第' + idx + '爻' : ''}</span>` : '';
+    return `<div class="yao ${v ? 'yang' : 'yin'}${moving === idx ? ' moving' : ''}">${inner}${mk}</div>`;
+  }).join('');
+  return `<div class="hexfig">${rows}</div>`;
+}
+function toast(msg) {
+  S.toast = msg;
+  if (toastTimer) clearTimeout(toastTimer);
+  paint();
+  toastTimer = setTimeout(() => { S.toast = null; const t = document.getElementById('toast'); if (t) t.classList.remove('show'); }, 2100);
+}
+function go(v) {
+  S.view = v;
+  if (v !== 'recordDetail') S.currentRec = null;
+  if (v === 'home' || v === 'records' || v === 'about') S.tab = v;
+  if (v !== 'hexResult' && v !== 'recordDetail') { S.openSrc = null; }
+  paint();
+  const m = document.getElementById('view');
+  if (m) m.scrollTop = 0;
+}
+/** 进入起卦流程：未确认 18 岁则先弹年龄门（与 App 的 enterCastGate 一致） */
+function enterCastGate() {
+  if (!S.ageAck) S.gateOpen = true;
+  S.cast.matter = '';
+  S.castGateAck = false;
+  go('castGate');
+}
+
+/* ---------------- 交互稿动作表（views.js / sui-views.js 里继续挂载） ---------------- */
+const ACT = {};
+const INP = {};
+const CHG = {};
+
+
+/* =====================================================================
+   views.js — 已有视图（与 src/App.tsx / src/pages/* / src/components/* 逐屏对齐）
+   ===================================================================== */
+
+const TITLES = {
+  home: '问象 Wenxiang', faceIntro: '面相观察', faceQuiz: '面相观察', faceResult: '观察结果',
+  castGate: '起卦之前', castPick: '起卦推演', castTime: '时间起卦', castReport: '报数起卦', castNumber: '数字起卦',
+  hexResult: '卦象推演结果', records: '我的记录', recordDetail: '记录回看', about: '关于问象',
+  yearIntro: '岁序观察', yearNow: '今日岁序', yearTerms: '二十四节气', yearReview: '年度复盘',
+};
+const TABS = [
+  { id: 'home', label: '首页', icon: IC.home },
+  { id: 'records', label: '记录', icon: IC.book },
+  { id: 'about', label: '关于', icon: IC.about },
+];
+const LEGAL_TABS = [
+  { key: 'privacy', label: '隐私政策' }, { key: 'terms', label: '用户协议' }, { key: 'pipia', label: '个人信息影响评估' },
+];
+const AI_PROVIDERS = [
+  { id: 'agnes', label: 'Agnes AI', endpoint: 'https://apihub.agnes-ai.com/v1/chat/completions', consoleHost: 'platform.agnes-ai.com', note: '演示默认服务方', models: ['agnes-2.5-flash', 'agnes-3.0-flash', 'agnes-3.0-pro'] },
+  { id: 'deepseek', label: 'DeepSeek', endpoint: 'https://api.deepseek.com/chat/completions', consoleHost: 'platform.deepseek.com', models: ['deepseek-chat'] },
+  { id: 'qwen', label: '通义千问（DashScope 兼容）', endpoint: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', consoleHost: 'bailian.console.aliyun.com', models: ['qwen-plus'] },
+  { id: 'openai', label: 'OpenAI', endpoint: 'https://api.openai.com/v1/chat/completions', consoleHost: 'platform.openai.com', models: ['gpt-4o-mini'] },
+  { id: 'openrouter', label: 'OpenRouter', endpoint: 'https://openrouter.ai/api/v1/chat/completions', consoleHost: 'openrouter.ai/keys', models: ['openai/gpt-4o-mini'] },
+];
+const providerLabel = (id) => (AI_PROVIDERS.find((p) => p.id === id) || AI_PROVIDERS[0]).label;
+/* 来源登记：6 条（4 条既有 + 2 条岁序观察，与 src/data/sources.ts 一致） */
+const SOURCES = [
+  { id: 'zhouyi.yao', title: '《周易》卦辞与爻辞（通行本）', kind: '古籍原文', origin: '维基文库 · 朱熹《周易本义》系统通行本', note: '64 卦卦辞 + 384 条爻辞（每卦 6 爻）。仅做繁转简、清理维基标记与剥离“用九/用六”尾缀，不增删原文。' },
+  { id: 'wenxiang.advice.v1', title: '问象断语库（原创 · 中性）', kind: '原创内容', origin: '问象编辑部', note: '64 卦 × 5 体用关系 × 6 类问事 = 1920 条。由「卦专属主题句 + 体用×话题中性句 + 体用动作建议」组成；不是古籍原文，不预测吉凶，不宣称准确率。' },
+  { id: 'wenxiang.face.v1', title: '面相观察题目与规则条目（原创白话转述）', kind: '原创内容', origin: '问象编辑部', note: '15 道自述式题目 + 10 条规则条目（F-01–F-10）+ 1 条兜底（F-GEN）。条目内容为传统相学文献的白话转述与学习提示，出处栏标注所参照的文献篇章。' },
+  { id: 'wenxiang.engine.v1', title: '梅花易数推演规则（确定性算法）', kind: '算法规则', origin: '问象推演规则 engine/meihua.ts', note: '先天八卦数 1–8、余 0 取 8 / 6；时间起卦取农历年月日时数，报数 / 数字起卦取两数；本卦 → 互卦 → 变卦，体用按动爻所在上下卦划分；每一步在 trace 中可复核。' },
+  { id: 'wenxiang.sui.v1', title: '岁序观察：干支与节气常识（原创整理）', kind: '原创内容', origin: '问象编辑部', note: '干支纪年 / 纪月 / 纪日、生肖、纳音与二十四节气的通俗整理；只讲历法常识与时间记录方法，不评断好坏，不宣称准确率。' },
+  { id: 'wenxiang.sui.engine.v1', title: '岁序换算规则（确定性算法）', kind: '算法规则', origin: '岁序规则 engine/sui.ts', note: '日干支以 2000-01-01 戊午为锚点按日序推算（公历日 00:00 换日）；年干支以立春换岁；月建按十二节令；节气日期取自内置 1900–2100 节气表（东八区，按日）。' },
+];
+
+/* ---------------- 壳 ---------------- */
+const isMainView = () => S.view === 'home' || S.view === 'records' || S.view === 'about';
+function goBack() {
+  const v = S.view;
+  if (v === 'faceQuiz' || v === 'faceResult' || v === 'faceIntro') return go('home');
+  if (v === 'castGate') return go('home');
+  if (v === 'castPick') return go('castGate');
+  if (v === 'castTime' || v === 'castReport' || v === 'castNumber' || v === 'hexResult') return go('castPick');
+  if (v === 'recordDetail') return go(S.recBack || 'records');
+  if (v === 'yearIntro') return go('home');
+  if (v === 'yearNow') return go('yearIntro');
+  if (v === 'yearTerms' || v === 'yearReview') return go('yearNow');
+  return go('home');
+}
+function topbarHtml() {
+  if (isMainView()) {
+    const seal = S.view === 'home' ? '<span class="seal sm">象</span>' : '';
+    return `<header class="topbar" role="banner"><div class="side">${seal}</div><div class="ttl" aria-hidden="true"></div><div class="side"></div></header>`;
+  }
+  return `<header class="topbar" role="banner">
+    <div class="side"><button type="button" class="back" aria-label="返回" data-act="back">${IC.back}</button></div>
+    <div class="ttl">${TITLES[S.view]}</div>
+    <div class="side"><button type="button" class="back home" aria-label="返回首页" title="返回首页" data-act="go" data-v="home">${IC.home}</button></div>
+  </header>`;
+}
+function tabbarHtml() {
+  return `<nav class="tabbar" aria-label="主导航">${TABS.map((t) => `<button type="button" class="tab ${S.tab === t.id ? 'on' : ''}" aria-current="${S.tab === t.id ? 'page' : 'false'}" data-act="tab" data-v="${t.id}">${t.icon}<span>${t.label}</span></button>`).join('')}</nav>`;
+}
+function gateHtml() {
+  if (!S.gateOpen) return '';
+  return `<div id="gate" class="open ${S.gateDenied ? 'denied' : ''}" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-desc">
+    <div class="gmain">
+      <div class="gseal seal" aria-hidden="true">象</div>
+      <h2 id="gate-title">问象</h2>
+      <div class="gtxt" id="gate-desc">本工具面向 <b>18 岁以上成年人</b>，内容为传统文化（《周易》与相术文献）的学习与自我复盘，不含预测、咨询或医疗建议。</div>
+      <div class="gbtns">
+        <button type="button" class="btn primary" data-act="gateAccept">我已满 18 岁，进入</button>
+        <div class="btnrow" style="justify-content:center;margin-top:12px"><button type="button" class="gno" data-act="gateDeny">我未满 18 岁，或暂不继续</button></div>
+      </div>
+    </div>
+    <div class="gdeny">
+      <div class="gseal seal" aria-hidden="true">象</div>
+      <h2>没关系</h2>
+      <div class="gtxt">本工具面向 <b>18 岁以上成年人</b>设计。如你是未成年人，请由家长或老师陪同，在适合你的学习渠道了解传统文化。页面已停止，不会记录任何内容。</div>
+      <div class="gbtns"><button type="button" class="btn primary" data-act="gateBack">返回，重新选择</button></div>
+      <div class="gtxt" style="font-size:12px;margin-top:12px">点「返回」会回到上一个提示页，无需刷新浏览器。</div>
+    </div>
+  </div>`;
+}
+
+/* ---------------- 弹层 ---------------- */
+function shareMockHtml(c) {
+  return `<div class="sharecard-mock" aria-label="分享卡预览">
+    <div class="sc-brand">问象 Wenxiang</div>
+    <div class="sc-sub">传统文化学习与自我复盘工具</div>
+    <div class="sc-hex">${drawHex(c.ben.lines, null)}</div>
+    <div class="sc-name">${c.ben.name}</div>
+    <div class="sc-meta">上${TRI[c.ben.upper].n} · 下${TRI[c.ben.lower].n} · 第 ${c.ben.no} 卦 · 动第 ${c.moving} 爻</div>
+    <div class="sc-rel">体用关系 · ${c.tiYong.rel} · ${REL_TAG[c.tiYong.rel] || ''}</div>
+    <div class="sc-gist">${c.ben.gist}</div>
+    <div class="sc-qr" aria-hidden="true"></div>
+    <div class="sc-qr-txt">扫码回看同一卦</div>
+    <div class="sc-disc">仅供传统文化学习与自我复盘参考</div>
+  </div>`;
+}
+function modalHtml() {
+  const m = S.modal;
+  if (!m) return '<div id="modal"></div>';
+  let sheetCls = 'sheet', inner = '';
+  if (m.kind === 'due') {
+    sheetCls = 'sheet';
+    inner = `<div class="grab" aria-hidden="true"></div>
+      <h3 id="modal-title">什么时候回看这条记录？</h3>
+      <p class="msub" id="modal-desc">到期后会在首页提醒你；只在本地留一个日期，不发通知。</p>
+      <div class="sheetopts">
+        <button type="button" class="sheetopt" data-act="dueSet" data-v="7" aria-label="设置 7 天后回看"><div><b>7 天后</b><br><span>短期的一个节律，看看变化</span></div><span aria-hidden="true">→</span></button>
+        <button type="button" class="sheetopt" data-act="dueSet" data-v="30" aria-label="设置 30 天后回看"><div><b>30 天后</b><br><span>中期的回看，适合工作与关系</span></div><span aria-hidden="true">→</span></button>
+        <div class="btnrow" style="margin-top:2px"><button type="button" class="btn soft" data-act="dueSet" data-v="0">暂不设置</button></div>
+      </div>`;
+  } else if (m.kind === 'delete') {
+    inner = `<div class="grab" aria-hidden="true"></div>
+      <div class="confirm-t" id="modal-title">删除这条记录？</div>
+      <div class="confirm-d" id="modal-desc">删除后无法恢复；只影响本机这一条。</div>
+      <div class="btnrow"><button type="button" class="btn ghost" data-act="closeModal">取消</button><button type="button" class="btn cinnabar" data-act="delConfirm" data-id="${m.recId}">删除</button></div>`;
+  } else if (m.kind === 'clear') {
+    inner = `<div class="grab" aria-hidden="true"></div>
+      <div class="confirm-t" id="modal-title">清除全部记录？</div>
+      <div class="confirm-d" id="modal-desc">将删除本机上全部 ${S.records.length} 条记录，无法恢复。</div>
+      <div class="btnrow"><button type="button" class="btn ghost" data-act="closeModal">取消</button><button type="button" class="btn cinnabar" data-act="clearConfirm">清除全部</button></div>`;
+  } else if (m.kind === 'wipe') {
+    inner = `<div class="grab" aria-hidden="true"></div>
+      <div class="confirm-t" id="modal-title">删除我的数据？</div>
+      <div class="confirm-d" id="modal-desc">将清空本机上全部记录（当前 ${S.records.length} 条）以及引导状态，无法恢复。</div>
+      <div class="btnrow"><button type="button" class="btn ghost" data-act="closeModal">取消</button><button type="button" class="btn cinnabar" data-act="wipeConfirm">确认删除</button></div>`;
+  } else if (m.kind === 'share') {
+    sheetCls = 'sheet share';
+    const c = S.cast.result || (recById(m.recId) || {}).cast;
+    inner = `<div class="grab" aria-hidden="true"></div>
+      <div class="sheetbody">
+        <h3 id="modal-title">分享这一卦</h3>
+        <p class="msub" id="modal-desc">分享图只含卦象、一句中性提示、二维码与免责声明；<b>不含</b>你写下的所问之事与个人记录，卡面也不出现站点地址。图片在本机生成，不上传、不生成短链。</p>
+        <div class="shareprev">${c ? shareMockHtml(c) : '<div class="sharewait">当前浏览器无法生成分享图，可直接使用下方文字分享。</div>'}</div>
+        <div class="btnrow"><button type="button" class="btn primary" data-act="shareSave" aria-label="保存分享图（仅本机生成）">保存</button><button type="button" class="btn ghost" data-act="shareNative" aria-label="分享到微信等第三方应用">分享</button></div>
+        <p class="tiny muted" style="text-align:center;margin-top:10px">仅供传统文化学习与自我复盘参考 · 「保存」直接存图；「分享」复制文案，可粘贴到微信等应用，图片请点「保存」</p>
+      </div>
+      <button type="button" class="sheetx" data-act="closeModal" aria-label="关闭分享面板">${IC.close}</button>`;
+  } else if (m.kind === 'legal') {
+    sheetCls = 'sheet legal';
+    const doc = DATA.LEGAL[m.doc];
+    inner = `<div class="grab" aria-hidden="true"></div>
+      <div class="sheetbody legalbody">
+        <h3 id="modal-title">${doc.title}</h3>
+        <p class="msub" id="modal-desc">更新于 ${doc.updated}</p>
+        <div class="legallead">${doc.lead}</div>
+        ${doc.sections.map((s) => `<div class="legalsec"><h4>${s.h}</h4>${s.lines.map((l) => `<p>${l}</p>`).join('')}</div>`).join('')}
+        <div class="legaltabs">${LEGAL_TABS.map((x) => `<button type="button" class="pill ${x.key === m.doc ? 'on' : ''}" data-act="legal" data-v="${x.key}">${x.label}</button>`).join('')}</div>
+      </div>
+      <button type="button" class="sheetx" data-act="closeModal" aria-label="关闭说明">${IC.close}</button>`;
+  }
+  return `<div id="modal" class="open">
+    <div class="backdrop" data-act="closeModal" aria-hidden="true"></div>
+    <div class="${sheetCls}" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-desc" tabindex="-1">${inner}</div>
+  </div>`;
+}
+
+/* ================= 首页 ================= */
+function VHome() {
+  const due = countDue(S.records);
+  return `<section class="hero">
+      <div class="brandrow"><h1 class="bigname">问象</h1></div>
+      <div class="en">Wenxiang · Study Notes</div>
+      <p class="slogan">问象见微，事在人为。</p>
+      <p class="lede">传统文化学习与自我复盘工具 · 数据只留在这台设备</p>
+    </section>
+    ${due > 0 ? `<button type="button" class="remind" aria-label="有 ${due} 条记录可回看" data-act="go" data-v="records"><span class="dot" aria-hidden="true"></span><b>有 ${due} 条记录可回看</b><span>· 看看当时想的和现在</span></button>` : ''}
+    <div class="entries">
+      <button type="button" class="entry face" data-act="go" data-v="faceIntro">
+        <span class="stamp" aria-hidden="true">观</span>
+        <div class="num">其一 · 观人</div>
+        <div class="etitle">面相观察</div>
+        <div class="edesc">15 道自述式题目，引导你观察三停、五官与神态，并附上中性的生活化建议。</div>
+        <div class="arrow" aria-hidden="true">${IC.arrow}</div>
+      </button>
+      <button type="button" class="entry hex" data-act="enterCast">
+        <span class="stamp" aria-hidden="true">易</span>
+        <div class="num">其二 · 问事</div>
+        <div class="etitle">起卦推演</div>
+        <div class="edesc">梅花易数：时间、报数、数字三种起卦，给出本卦、互卦、变卦与体用关系。</div>
+        <div class="arrow" aria-hidden="true">${IC.arrow}</div>
+      </button>
+      <button type="button" class="entry time" data-act="go" data-v="yearIntro">
+        <span class="stamp" aria-hidden="true">岁</span>
+        <div class="num">其三 · 观时</div>
+        <div class="etitle">岁序观察</div>
+        <div class="edesc">以干支与节气读时间：看今日岁序、今年干支与二十四节气，把这一年的记录归成时间轴。</div>
+        <div class="arrow" aria-hidden="true">${IC.arrow}</div>
+      </button>
+    </div>
+    <p class="footnote">仅供传统文化学习与自我复盘参考，不构成任何预测、医疗、投资或法律建议。</p>`;
+}
+
+/* ================= 面相观察：说明 / 问卷 / 结果 ================= */
+function VFaceIntro() {
+  const answered = Object.keys(S.quiz.answers).length;
+  const hasProgress = S.quiz.started && answered > 0 && answered < QUESTIONS.length;
+  return `<div class="facepage faceintro">
+    <div class="pagehead">
+      <div class="k">其一 · 观人</div>
+      <h1>面相观察</h1>
+      <p class="sub">一次面向自己的观察练习：照镜对照，凭观察作答。</p>
+    </div>
+    <div class="factrow">
+      <div class="fact"><b>15 题</b><span>约 60–90 秒</span></div>
+      <div class="fact"><b>4 类</b><span>三停 · 五岳<br>五官 · 神态</span></div>
+      <div class="fact"><b>可跳过</b><span>没观察到的题</span></div>
+    </div>
+    <div class="card">
+      <div class="kicker">你会经历</div>
+      <ol class="steps">
+        <li><span class="sn">一</span><div><b>看结构</b><span>按三停、五岳、五官、脸型和神态的题目逐项观察自己。</span></div></li>
+        <li><span class="sn">二</span><div><b>读描述</b><span>每一段结果都附上传统文献出处；古人的说法与今天的白话对照着看。</span></div></li>
+        <li><span class="sn">三</span><div><b>留记录</b><span>可选记入本地记录，回头对照自己的状态。</span></div></li>
+      </ol>
+    </div>
+    <div class="notebox">涉及健康、病理的描述一概不作判断；对外貌、人格与价值不作评价。请以学习与自我观察的心态使用。</div>
+    <button type="button" class="btn primary" data-act="startQuiz" aria-label="${hasProgress ? `继续上次，第 ${S.quiz.idx + 1} 题` : '开始观察'}">${hasProgress ? `继续上次 · 第 ${S.quiz.idx + 1} 题（共 ${QUESTIONS.length} 题）` : '开始观察'}</button>
+    ${answered > 0 ? '<div class="btnrow"><button type="button" class="btn ghost" data-act="resetQuiz">重新开始</button></div>' : ''}
+  </div>`;
+}
+function VFaceQuiz() {
+  const i = S.quiz.idx, q = QUESTIONS[i], total = QUESTIONS.length;
+  const picked = S.quiz.answers[i];
+  const skipped = picked === -1;
+  const pct = Math.round(((i + (picked !== undefined ? 1 : 0)) / total) * 100);
+  const cnt = faceCounts(S.quiz.answers);
+  const canNext = picked !== undefined;
+  const last = i === total - 1;
+  return `<div class="facepage facequiz">
+    <div class="qmeta"><span>第 ${i + 1} / ${total} 题 · ${q.k}</span><span>${skipped ? '已跳过（可再答）' : picked === undefined ? '可跳过' : '已选择'}</span></div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <h1 class="qtitle">${q.k} · ${q.dim}</h1>
+    <div class="qprompt" id="qPrompt">${q.q}</div>
+    <div class="opts" role="radiogroup" aria-labelledby="qPrompt">
+      ${q.o.map((t, oi) => `<button type="button" role="radio" aria-checked="${picked === oi}" class="opt ${picked === oi ? 'on' : ''}" data-act="ans" data-i="${oi}"><span class="dot" aria-hidden="true"></span>${t}</button>`).join('')}
+      ${skipped
+        ? `<button type="button" role="radio" aria-checked="true" class="opt skip on" data-act="unskip"><span class="dot" aria-hidden="true"></span>${SKIP_LABEL}</button>`
+        : `<button type="button" role="radio" aria-checked="false" class="opt skip" data-act="skip"><span class="dot" aria-hidden="true"></span>${SKIP_LABEL}</button>`}
+    </div>
+    <div class="quiznav">
+      <button type="button" class="btn ghost prev" ${i === 0 ? 'disabled' : ''} aria-label="上一题" data-act="prevQ">${IC.back}</button>
+      <button type="button" class="btn primary next" ${canNext ? '' : 'disabled'} data-act="nextQ">${last ? '查看观察结果' : '下一题'}</button>
+    </div>
+    <p class="tiny muted quizhint">已答 ${cnt.answered} / ${total} 题，已跳过 ${cnt.skipped} 题；跳过的题不会带来任何结果，随时可回上一题补答。</p>
+  </div>`;
+}
+function VFaceResult() {
+  const fr = S.faceResult;
+  if (!fr) return '<div class="empty"><b>还没有观察结果</b></div>';
+  const uniqAdvices = [...new Set(fr.items.map((x) => x.advice).filter(Boolean))].slice(0, 3);
+  return `<div class="facepage faceresult">
+    <div class="pagehead">
+      <div class="k">观察结果</div>
+      <h1>这是你此刻看到的“象”</h1>
+      <p class="sub">基于你的自述观察整理，不是对你的评价。${fr.skippedCount ? `（本次跳过 ${fr.skippedCount} 题，不参与结果）` : ''}</p>
+    </div>
+    <div class="sec">
+      <div class="sh"><span class="no">01</span><h3>结构与特征</h3><span class="line"></span></div>
+      <div class="card" style="padding:4px 16px">
+        ${fr.items.map((it, idx) => {
+          const key = it.id + idx, open = S.openSrc === key;
+          return `<div class="itemrow">
+            <div class="t"><b>${it.lead}</b>${it.text}</div>
+            <div class="meta"><span class="qtag">${it.id}</span><button type="button" class="srcbtn" aria-expanded="${open}" aria-label="出处 · ${it.src.split('·')[0].trim()}" data-act="src" data-k="${key}">出处 · ${it.src.split('·')[0].trim()}</button></div>
+            <div class="srcnote ${open ? 'open' : ''}">${it.src}　｜　规则条目 ${it.id}（原创白话转述，非古籍原文）</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sh"><span class="no">02</span><h3>可以试试</h3><span class="line"></span></div>
+      <ul class="points">${uniqAdvices.map((x) => `<li><span class="bull"></span><span>${x}</span></li>`).join('')}</ul>
+    </div>
+    <div class="disclaimerline">本页基于你的自述按规则模板整理，仅作传统文化学习与自我观察参考，不构成医疗、心理或任何决策建议；不对你的外貌、人格与价值作评价。</div>
+    <div class="btnrow" style="margin-top:18px">
+      <button type="button" class="btn ghost" data-act="saveFace">记入我的记录</button>
+      <button type="button" class="btn primary" data-act="enterCast">起一卦对照</button>
+    </div>
+  </div>`;
+}
+
+/* ================= 起卦之前 / 起卦方式 / 三种起卦 ================= */
+function VCastGate() {
+  const ack = S.castGateAck, matter = S.cast.matter;
+  const ok = ack && matter.trim().length >= 2;
+  return `<div class="gatepage">
+    <div class="pagehead gatehead">
+      <h1 class="sr-only">起卦之前</h1>
+      <p class="sub">先确认三不占，再写下这一次要问的事（不会缓存）。</p>
+    </div>
+    <div class="gate-tiles" role="group" aria-label="三不占">
+      <div class="gate-tile"><span class="gi-no" aria-hidden="true">一</span><b>无事不起卦</b><span>先写下真正想问的事</span></div>
+      <div class="gate-tile"><span class="gi-no" aria-hidden="true">二</span><b>不信不起卦</b><span>不信这套规则就别勉强</span></div>
+      <div class="gate-tile"><span class="gi-no" aria-hidden="true">三</span><b>心不诚不起卦</b><span>只是好奇试探，改日再来</span></div>
+    </div>
+    <div class="gate-form">
+      <label class="sectlabel gate-label" for="matterInput"><span>我想问的事（一句话，仅存本机）</span><span class="tiny">必填 · 每次重填</span></label>
+      <div class="field"><input id="matterInput" class="matter" type="text" maxlength="60" placeholder="例如：这次要不要换工作？" value="${esc(matter)}" data-inp="matter" aria-required="true" aria-describedby="matterHint" autocomplete="off"></div>
+      <p class="tiny muted gate-hint" id="matterHint">${matter.trim().length >= 2 ? '已记下这一次要问的事，起卦后不可改。' : '至少 2 个字；每次起卦都会清空重来。'}</p>
+      <button type="button" role="checkbox" aria-checked="${ack}" class="opt gate-ack ${ack ? 'on' : ''}" data-act="gateAck"><span class="dot" aria-hidden="true"></span><span>想清楚了，诚心起这一卦，不预设答案。</span></button>
+    </div>
+    <div class="gate-actions">
+      <div class="cta gate-cta"><button type="button" class="btn primary" id="gateBtn" ${ok ? '' : 'disabled'} data-act="gateProceed">三不占已确认，选择起卦方式</button></div>
+      <div class="gate-foot"><button type="button" class="linkbtn" data-act="go" data-v="home">暂不起卦，回首页</button></div>
+    </div>
+    <p class="disclaimerline gate-disc">三不占为传统规约提醒；本工具不提供预测或化解服务。</p>
+  </div>`;
+}
+function VCastPick() {
+  const matter = S.cast.matter;
+  const cards = [
+    { id: 'time', t: '时间起卦', d: '以此刻（可手改）的农历年、月、日、时起卦；约 20 秒。', tag: '当下', icon: '时' },
+    { id: 'report', t: '报数起卦', d: '心里想一件事，随口报两个 1–999 的数；约 20 秒。', tag: '问事', icon: '数' },
+    { id: 'number', t: '数字起卦', d: '直接输入两个 1–999 的数字来起卦；约 20 秒。', tag: '自定', icon: '几' },
+  ];
+  return `<div class="pagehead">
+      <div class="k">其二 · 问事</div>
+      <h1>梅花易数</h1>
+      <p class="sub">三不占已确认 · 所问「${esc(matter.slice(0, 40))}${matter.length > 40 ? '…' : ''}」。选一种方式起卦，结果会给出本卦、互卦、变卦与体用关系，每一步都可复核。</p>
+    </div>
+    <div class="entries" style="margin-top:16px">
+      ${cards.map((c) => `<button type="button" class="card" aria-label="选择${c.t}" style="text-align:left;cursor:pointer;position:relative;padding:18px 18px 16px" data-act="pick" data-v="${c.id}">
+        <div class="num kicker" style="opacity:1">${c.icon} · ${c.tag}</div>
+        <div class="etitle serif" style="font-size:21px;margin-top:6px;font-weight:700">${c.t}</div>
+        <div class="small muted" style="margin-top:5px;padding-right:34px">${c.d}</div>
+        <div style="position:absolute;right:14px;bottom:14px;width:34px;height:34px;border-radius:50%;background:var(--paper2);display:grid;place-items:center;color:var(--ink)">${IC.arrow}</div>
+      </button>`).join('')}
+    </div>
+    <p class="tiny muted" style="text-align:center;margin-top:18px">三种方式同为传统梅花易数起卦法；规则与算例见“关于 → 算法口径”。</p>`;
+}
+function topicPillsHtml() {
+  return `<div class="pills" id="topicPills" role="radiogroup" aria-label="这件事更接近哪一类？">${TOPICS.map((t) => `<button type="button" role="radio" aria-checked="${S.cast.topic === t}" class="pill ${S.cast.topic === t ? 'on' : ''}" data-act="topic" data-v="${t}">${t}</button>`).join('')}</div>`;
+}
+function VCastTime() {
+  const dt = new Date(S.cast.time);
+  let preview = null, err = false;
+  try {
+    const c = castByTime(dt);
+    preview = {
+      lunar: c.meta.lunar || '', yearBranch: c.meta.yearBranch || '', month: c.meta.month || '', day: c.meta.day || '', hourBranch: c.meta.hourBranch || '',
+      upper: `${TRI[c.ben.upper].n}${TRI[c.ben.upper].nat}`, lower: `${TRI[c.ben.lower].n}${TRI[c.ben.lower].nat}`, moving: c.moving,
+    };
+  } catch (e) { err = true; }
+  return `<div class="pagehead"><div class="k">梅花易数 · 时间起卦</div><h1>以此时起卦</h1><p class="sub">默认取你此刻的本地时间，也可以手动改为想问事的时刻。</p></div>
+    <div class="sectlabel"><label for="timeInput">起卦时间</label><button type="button" class="linkbtn" aria-label="用此刻" data-act="useNow">用此刻</button></div>
+    <div class="field"><input id="timeInput" type="datetime-local" value="${dtLocalInput(dt)}" data-inp="castTime"></div>
+    ${err || !preview ? `<div class="readout"><div class="r"><span>农历换算不可用</span><b>请检查浏览器或改用数字起卦</b></div></div>` : `<div class="readout">
+      <div class="r"><span>公历</span><b>${formatWhen(dt)}</b></div>
+      <div class="r"><span>农历</span><b>${preview.lunar}</b></div>
+      <div class="r"><span>年支 / 月 / 日 / 时支</span><b>${preview.yearBranch} · ${preview.month} · ${preview.day} · ${preview.hourBranch}</b></div>
+      <div class="r"><span>预排（未定）</span><b style="color:var(--cinnabar)">上卦 ${preview.upper} · 下卦 ${preview.lower} · 动爻 第${preview.moving}爻</b></div>
+    </div>`}
+    <div class="sectlabel"><span>这件事更接近哪一类？</span><span class="tiny">影响解读侧重，不影响起卦</span></div>
+    ${topicPillsHtml()}
+    <div class="notebox">起卦后结果确定，不可修改；若想重摇，请回到上一步重新选择。</div>
+    <div class="cta"><button type="button" class="btn primary" id="timeCastBtn" data-act="doCastTime">以此时间起卦</button></div>`;
+}
+function VCastReport() {
+  const [ra, rb] = S.cast.report;
+  const ok = ra !== null && rb !== null;
+  const preview = ok ? castByNumbers(ra, rb, 'report') : null;
+  const fieldErr = (v) => v !== '' && sanitizeNum(v) === null;
+  return `<div class="pagehead"><div class="k">梅花易数 · 报数起卦</div><h1>随口报两个数</h1><p class="sub">心里想着一件事，随口说出两个 1–999 的整数，填在下面。</p></div>
+    <div class="row2">
+      <div class="field ${fieldErr(String(ra ?? '')) ? 'err' : ''}">
+        <label for="repA">第一个数</label>
+        <input id="repA" type="number" inputmode="numeric" min="1" max="999" placeholder="1–999" value="${ra ?? ''}" data-inp="repA" aria-describedby="repAHint">
+        <div class="msg" id="repAHint">${ra !== null ? `已输入 ${ra}` : '请输入 1–999 的整数'}</div>
+      </div>
+      <div class="field ${fieldErr(String(rb ?? '')) ? 'err' : ''}">
+        <label for="repB">第二个数</label>
+        <input id="repB" type="number" inputmode="numeric" min="1" max="999" placeholder="1–999" value="${rb ?? ''}" data-inp="repB" aria-describedby="repBHint">
+        <div class="msg" id="repBHint">${rb !== null ? `已输入 ${rb}` : '请输入 1–999 的整数'}</div>
+      </div>
+    </div>
+    <button type="button" class="linkbtn" aria-label="随机取两个数" data-act="randReport" style="text-decoration-thickness:1px">想不出来？让页面帮你随机取两个数（浏览器安全随机源，可手改）</button>
+    ${preview ? `<div class="readout">
+      <div class="r"><span>上卦</span><b>${TRI[preview.ben.upper].n}${TRI[preview.ben.upper].nat}</b></div>
+      <div class="r"><span>下卦</span><b>${TRI[preview.ben.lower].n}${TRI[preview.ben.lower].nat}</b></div>
+      <div class="r"><span>动爻</span><b style="color:var(--cinnabar)">第 ${preview.moving} 爻</b></div>
+    </div>` : ''}
+    <div class="sectlabel"><span>这件事更接近哪一类？</span></div>
+    ${topicPillsHtml()}
+    <div class="cta"><button type="button" class="btn primary" id="repBtn" ${ok ? '' : 'disabled'} data-act="doCastReport">起卦</button></div>`;
+}
+function VCastNumber() {
+  const [na, nb] = S.cast.numbers;
+  const ok = na !== null && nb !== null;
+  const preview = ok ? castByNumbers(na, nb, 'number') : null;
+  const fieldErr = (v) => v !== '' && sanitizeNum(v) === null;
+  return `<div class="pagehead"><div class="k">梅花易数 · 数字起卦</div><h1>输入两个数字</h1><p class="sub">任意两个 1–999 的整数都可以；它们会按除八、除六的规则化为卦。</p></div>
+    <div class="row2">
+      <div class="field ${fieldErr(String(na ?? '')) ? 'err' : ''}"><label for="numA">上卦数</label><input id="numA" type="number" inputmode="numeric" min="1" max="999" placeholder="1–999" value="${na ?? ''}" data-inp="numA" aria-describedby="numHint"></div>
+      <div class="field ${fieldErr(String(nb ?? '')) ? 'err' : ''}"><label for="numB">下卦数</label><input id="numB" type="number" inputmode="numeric" min="1" max="999" placeholder="1–999" value="${nb ?? ''}" data-inp="numB" aria-describedby="numHint"></div>
+    </div>
+    <p class="tiny muted" id="numHint">上卦数 ÷ 8 的余数定上卦，下卦数 ÷ 8 的余数定下卦，两数之和 ÷ 6 的余数定动爻（余 0 取 8 / 6）。</p>
+    ${preview ? `<div class="readout">
+      <div class="r"><span>上卦</span><b>${TRI[preview.ben.upper].n}${TRI[preview.ben.upper].nat}</b></div>
+      <div class="r"><span>下卦</span><b>${TRI[preview.ben.lower].n}${TRI[preview.ben.lower].nat}</b></div>
+      <div class="r"><span>动爻</span><b style="color:var(--cinnabar)">第 ${preview.moving} 爻</b></div>
+    </div>` : ''}
+    <div class="sectlabel"><span>这件事更接近哪一类？</span></div>
+    ${topicPillsHtml()}
+    <div class="cta"><button type="button" class="btn primary" id="numBtn" ${ok ? '' : 'disabled'} data-act="doCastNumber">起卦</button></div>`;
+}
+
+/* ================= 卦象结果 ================= */
+function genAiId() {
+  const cs = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const b = new Uint32Array(8); crypto.getRandomValues(b);
+  let s = 'WX-'; for (let i = 0; i < 8; i++) s += cs[b[i] % cs.length];
+  return s;
+}
+function aiSectionHtml(c, rd) {
+  const ai = S.ai;
+  const demo = buildAiDemo(c, rd);
+  const res = S.ai.result;
+  const badge = res ? AI_LABEL : AI_DEMO_BADGE;
+  let body;
+  if (ai.key) {
+    if (res) {
+      body = `<div class="llmcard">
+        <div class="llmrow"><span>编号 <code class="aiid">${res.aiId}</code></span><span class="tiny muted">${res.providerLabel} · ${res.model}</span></div>
+        <p class="llmtext">${esc(res.text)}</p>
+        <p class="llmnote">表达层由 AI 润色（你的 Key 直连 ${res.providerLabel}，不经过本站服务器）；事实层与出处由引擎确定。随记录保存时只保存在本机，不进入分享卡。</p>
+        <div class="btnrow" style="margin-top:10px"><button type="button" class="btn ghost sm" data-act="aiCopy">复制带编号文案</button><button type="button" class="btn ghost sm" data-act="aiRun">重新生成</button></div>
+      </div>`;
+    } else {
+      body = `<div class="llmcard">
+        <p class="llmnote" style="margin-bottom:8px">已配置 ${providerLabel(ai.provider)}（Key 仅在本次页面内存，刷新即失效）。点击按钮才发一次请求；不点击不会联网。</p>
+        <p class="tiny muted">将发送：卦象事实 + 规则层解读${ai.allowMatter && c.matter ? ' + 你开启的所问之事' : '（不含所问之事、问卷答案、复盘文字或日期）'}。AI 只改写表达，不改变卦象与出处。</p>
+        <div class="btnrow" style="margin-top:10px;align-items:center"><button type="button" class="btn soft sm" data-act="aiRun">用 AI 改写表达</button>${ai.allowMatter && c.matter ? '<span class="tiny muted">本次将发送所问之事</span>' : ''}</div>
+      </div>`;
+    }
+  } else {
+    body = `<div class="llmcard">
+      <p class="llmtext">${esc(demo.text)}</p>
+      <p class="tiny muted">${demo.notice}在「关于 → AI 辅助表达」填入你自己的 Key（仅存内存）后，可在这里点按钮改写一次；不填则一直保留演示文案。</p>
+    </div>`;
+  }
+  return `<div class="sec"><div class="sh"><span class="no">02</span><h3>AI 辅助表达</h3><span class="line"></span><span class="llmbadge">${badge}</span></div>${body}</div>`;
+}
+function relCardHtml(c, rd, chips) {
+  return `<div class="relcard">
+    <div class="lab">体用关系 · 本卦</div>
+    <div class="rel">${c.tiYong.rel}<small>体 ${c.tiYong.tiName}${c.tiYong.tiWx} · 用 ${c.tiYong.yongName}${c.tiYong.yongWx}</small></div>
+    <div class="onedesc">${rd.p0}</div>
+    <div class="reltags"><span class="reltag">${REL_TAG[c.tiYong.rel] || '关系标签'}</span></div>
+    ${chips ? `<div class="chips">${chips}</div>` : ''}
+    <div class="rope"></div><div class="rope2"></div>
+  </div>`;
+}
+function VHexResult() {
+  const c = S.cast.result;
+  if (!c) return `<div class="empty"><b>还没有卦象</b><div class="btnrow" style="justify-content:center"><button type="button" class="btn primary" data-act="go" data-v="castPick">去起一卦</button></div></div>`;
+  const rd = buildReading(c, c.topic || '工作');
+  const shared = S.shared;
+  const chips = `<span class="chip">动爻 · ${yaoName(c.moving)}</span>${shared ? '<span class="chip">分享回看 · 未含所问之事</span>' : `<span class="chip">问事 · ${c.topic || '工作'}</span>`}${c.matter ? `<span class="chip">所问 · ${esc(c.matter)}</span>` : ''}`;
+  const yaoRec = DATA.YAO[c.ben.no - 1] || { yao: [] };
+  const yaoRaw = yaoRec.yao[c.moving - 1] || '';
+  const yaoTitle = (yaoRaw.match(/^(初[六九]|[九六][二三四五]|上[六九])/) || [''])[0];
+  const yaoText = yaoRaw.replace(/^(初[六九]|[九六][二三四五]|上[六九])[:：，、]\s*/, '');
+  return `<div class="rhero">
+      <div class="rk">梅花易数 · ${methodLabel(c.meta.method)}</div>
+      <div class="hexbig">${drawHex(c.ben.lines, c.moving, true)}</div>
+      <div class="hexcaption"><h1 class="hn">${c.ben.name}</h1><div class="hs">上${TRI[c.ben.upper].n}${TRI[c.ben.upper].nat} · 下${TRI[c.ben.lower].n}${TRI[c.ben.lower].nat}　第 ${c.ben.no} 卦</div></div>
+    </div>
+    ${relCardHtml(c, rd, chips)}
+    ${c.matter ? `<div class="card" style="padding:11px 14px;margin-top:12px"><span class="tiny muted">你起卦前写下的所问之事 · </span><b style="font-family:var(--serif);font-size:15px">${esc(c.matter)}</b></div>` : ''}
+    <div class="triad">
+      <div class="col"><div class="role">本卦</div>${drawHex(c.ben.lines, c.moving)}<div class="hname">${c.ben.name}</div><div class="hsub">上${TRI[c.ben.upper].n} 下${TRI[c.ben.lower].n}</div></div>
+      <div class="col"><div class="role">互卦</div>${drawHex(c.hu.lines, null)}<div class="hname">${c.hu.name}</div><div class="hsub">上${TRI[c.hu.upper].n} 下${TRI[c.hu.lower].n}</div></div>
+      <div class="col"><div class="role">变卦</div>${drawHex(c.bian.lines, c.moving)}<div class="hname">${c.bian.name}</div><div class="hsub">上${TRI[c.bian.upper].n} 下${TRI[c.bian.lower].n}</div></div>
+    </div>
+    <div class="sec">
+      <div class="sh"><span class="no">01</span><h3>给你的复盘提示</h3><span class="line"></span></div>
+      <ul class="points">${rd.points.map((p) => `<li><span class="bull"></span><span>${p}</span></li>`).join('')}</ul>
+      <p class="srcline">出处 · 原创中性提示 <code>${rd.sourceId || 'wenxiang.advice.v1'}</code>（非古籍原文）；卦辞与爻辞为公版《周易》原文 <code>zhouyi.yao</code></p>
+      <div class="glosstip"><b>怎么读：</b>本卦像“事情的起手式”，互卦像“过程中的内里”，变卦像“变化的去向”；体用关系说的是“自己”与“眼下这件事”的力气对比。</div>
+    </div>
+    ${aiSectionHtml(c, rd)}
+    <div class="sec">
+      <div class="sh"><span class="no">03</span><h3>原文与出处</h3><span class="line"></span></div>
+      <details class="fold"><summary>本卦 ${c.ben.name} · 卦辞<span class="chev">${IC.chev}</span></summary><div class="fbody"><p class="quote">「${c.ben.guaCi}」</p><p class="tiny muted">《周易·${c.ben.name}》卦辞（公版底本）｜ ${c.ben.name}为第 ${c.ben.no} 卦</p></div></details>
+      <details class="fold"><summary>动爻 ${yaoName(c.moving)} · 爻辞原文<span class="chev">${IC.chev}</span></summary><div class="fbody"><p class="quote">「${yaoText || '（暂缺）'}」</p><p class="tiny muted">《周易·${c.ben.name}》${yaoTitle || `第 ${c.moving} 爻`}　·　《周易》通行本（朱熹《周易本义》系统）· 维基文库</p><p class="tiny muted">此爻为本次动爻，是整卦的“变化之眼”；变卦 ${c.bian.name} 即由此爻阴阳互变而来。</p></div></details>
+      <details class="fold"><summary>推演过程 · 每一步都可复核<span class="chev">${IC.chev}</span></summary><div class="fbody"><ol class="trace">${c.trace.map((t, i) => `<li data-i="${i + 1}">${t}</li>`).join('')}</ol></div></details>
+    </div>
+    <div class="disclaimerline">本页为传统文化规则推演与原文引用，仅供学习与自我复盘参考，不构成预测、医疗、投资、法律或心理建议，不构成任何准确率承诺。请勿作为重要决策的唯一依据。</div>
+    ${shared ? '<div class="notebox">这一卦来自分享卡：所问之事与话题没有随分享传递，也不会记入你的记录。想按自己的事问一卦，点下方「我也起一卦」。</div>' : ''}
+    <div class="btnrow" style="margin-top:18px">
+      ${shared ? '' : '<button type="button" class="btn ghost" data-act="saveCast">记入我的记录</button>'}
+      <button type="button" class="btn primary" data-act="enterCast">${shared ? '我也起一卦' : '再起一卦'}</button>
+    </div>
+    ${shared ? '' : `<div class="btnrow" style="margin-top:10px"><button type="button" class="btn soft" data-act="share" aria-label="生成分享卡（仅本机，不含所问之事）"><span style="width:18px;height:18px;display:inline-block" aria-hidden="true">${IC.share}</span>生成分享卡</button></div>
+      <p class="tiny muted" style="text-align:center;margin-top:8px">分享卡在本机生成：只含卦象、二维码（仅卦序与动爻）、一句中性提示与免责声明；不含所问之事，不上传，卡面不出现站点地址。在微信里长按图片即可转发给好友。</p>`}`;
+}
+
+/* ================= 我的记录 / 记录回看 ================= */
+function VRecords() {
+  const recs = S.records;
+  const now = Date.now();
+  const list = recs.filter((r) => S.filter === '全部' || r.type === S.filter);
+  return `<div class="rhead"><h1>我的记录</h1><button type="button" class="linkbtn red" aria-label="清除全部记录" data-act="askClear">清除全部</button></div>
+    <div class="filters" role="group" aria-label="记录筛选">
+      ${['全部', '卦象', '面相'].map((f) => `<button type="button" aria-pressed="${S.filter === f}" class="pill ${S.filter === f ? 'on' : ''}" data-act="filter" data-v="${f}">${f}</button>`).join('')}
+      <span class="grow"></span><span class="tiny muted">${recs.length} 条 · 仅本机</span>
+    </div>
+    ${list.length ? `<div class="reclist">${list.map((r) => {
+      const dueNow = r.due && r.due <= now && !r.feedback;
+      const dueSoon = r.due && r.due > now;
+      const aria = `打开记录：${r.type === '卦象' ? r.title : '面相观察'}，${fmtTs(r.ts)}，${r.summary}${r.feedback ? `，已回填 ${r.feedback}` : ''}`;
+      return `<div class="rec ${dueNow ? 'due' : ''}" data-act="openRec" data-id="${r.id}" role="button" tabindex="0" aria-label="${aria}">
+        <div class="rtop"><span class="rkind ${r.type === '面相' ? 'face' : 'hex'}">${r.type}</span><span class="rdate">${fmtTs(r.ts)}</span></div>
+        <div class="rtitle">${r.type === '卦象' ? r.title : '面相观察'}</div>
+        <div class="rsum">${r.summary}</div>
+        <div class="rfoot">
+          ${dueNow ? '<span class="dueTag">可回看</span>' : ''}
+          ${r.feedback ? `<span class="fbTag">已回填 · ${r.feedback}</span>` : ''}
+          ${dueSoon ? `<span>${fmtDue(r.due)} 回看</span>` : ''}
+          ${!r.due ? '<span>未设回看</span>' : ''}
+        </div>
+        <button type="button" class="del" aria-label="删除记录：${r.title || r.type}" data-act="askDelete" data-id="${r.id}">${IC.trash}</button>
+      </div>`;
+    }).join('')}</div>` : `<div class="empty"><div class="ic" aria-hidden="true">象</div><b>还没有记录</b><p>从一次面相观察或一卦开始。记录只存在这台设备里，别人看不到。</p><button type="button" class="btn primary" data-act="go" data-v="home">回首页开始</button></div>`}
+    <p class="footnote" style="text-align:left;margin-top:20px">记录保存在你当前浏览器的本地存储中；换设备或清除浏览器数据后会消失。可在“关于 → 删除我的数据”一键清空。</p>`;
+}
+function VRecordDetail() {
+  const r = recById(S.currentRec);
+  if (!r) return '<div class="empty"><b>这条记录不存在了</b></div>';
+  const fb = ['更顺', '差不多', '更费劲', '无变化'];
+  let body = '';
+  if (r.type === '卦象' && r.cast && r.reading) {
+    const c = r.cast, rd = r.reading;
+    body = `<div class="rhero">
+        <div class="rk">卦象记录 · ${methodLabel(c.meta.method)}</div>
+        <div class="hexbig">${drawHex(c.ben.lines, c.moving, true)}</div>
+        <div class="hexcaption"><h1 class="hn">${c.ben.name}</h1><div class="hs">上${TRI[c.ben.upper].n} 下${TRI[c.ben.lower].n}　第 ${c.ben.no} 卦</div></div>
+      </div>
+      ${c.matter ? `<div class="card" style="padding:11px 14px;margin-top:10px"><span class="tiny muted">当时所问 · </span><b style="font-family:var(--serif);font-size:14px">${esc(c.matter)}</b></div>` : ''}
+      ${relCardHtml(c, rd, '')}
+      <div class="sec"><div class="sh"><span class="no">01</span><h3>当时的复盘提示</h3><span class="line"></span></div>
+        <ul class="points">${rd.points.map((p) => `<li><span class="bull"></span><span>${p}</span></li>`).join('')}</ul>
+        <p class="srcline">出处 · 原创中性提示 <code>${rd.sourceId || 'wenxiang.advice.v1'}</code>（非古籍原文）；卦辞与推演为公版《周易》原文 <code>zhouyi.yao</code></p>
+      </div>
+      ${r.ai ? `<div class="sec"><div class="sh"><span class="no">02</span><h3>AI 辅助表达（生成时）</h3><span class="line"></span><span class="llmbadge">${r.ai.label}</span></div>
+        <div class="llmcard">
+          <div class="llmrow"><span>编号 <code class="aiid">${r.ai.aiId}</code></span><span class="tiny muted">${r.ai.providerLabel} · ${r.ai.model}</span></div>
+          <p class="llmtext">${esc(r.ai.text)}</p>
+          <p class="llmnote">表达层由 AI 润色，事实层与出处由引擎确定；该文案为生成当时保存的结果，不进入分享卡，Key 不随记录保存。</p>
+        </div>
+      </div>` : ''}
+      <div class="sec"><div class="sh"><span class="no">${r.ai ? '03' : '02'}</span><h3>原文与推演</h3><span class="line"></span></div>
+        <details class="fold"><summary>本卦 ${c.ben.name} · 卦辞<span class="chev">${IC.chev}</span></summary><div class="fbody"><p class="quote">「${c.ben.guaCi}」</p><p class="tiny muted">《周易·${c.ben.name}》卦辞（公版底本）</p></div></details>
+        <details class="fold"><summary>推演过程 · 每一步都可复核<span class="chev">${IC.chev}</span></summary><div class="fbody"><ol class="trace">${c.trace.map((t, i) => `<li data-i="${i + 1}">${t}</li>`).join('')}</ol></div></details>
+      </div>`;
+  } else if (r.face) {
+    body = `<div class="pagehead"><div class="k">面相记录</div><h1>当时的观察</h1><p class="sub">${fmtTs(r.ts)}${r.face.skippedCount ? ` · 跳过 ${r.face.skippedCount} 题` : ''}</p></div>
+      <div class="card" style="padding:4px 16px">
+        ${r.face.items.map((it, idx) => {
+          const key = it.id + idx, open = S.openSrc === key;
+          return `<div class="itemrow">
+            <div class="t"><b>${it.lead}</b>${it.text}</div>
+            <div class="meta"><span class="qtag">${it.id}</span><button type="button" class="srcbtn" aria-expanded="${open}" aria-label="出处 · ${it.src.split('·')[0].trim()}" data-act="src" data-k="${key}">出处 · ${it.src.split('·')[0].trim()}</button></div>
+            <div class="srcnote ${open ? 'open' : ''}">${it.src}　｜　规则条目 ${it.id}（原创白话转述，非古籍原文）</div>
+          </div>`;
+        }).join('')}
+      </div>`;
+  }
+  return `${body}
+    <div class="fbcard">
+      <h3>后来怎样了？</h3>
+      <p class="tiny muted" style="margin-top:4px">给未来的自己留一条回看记录（只存本机）。</p>
+      <div class="fbopts" role="group" aria-label="回看结果">${fb.map((f) => `<button type="button" aria-pressed="${r.feedback === f}" class="pill ${r.feedback === f ? 'on' : ''}" data-act="fb" data-v="${f}">${f}</button>`).join('')}</div>
+      <label class="sr-only" for="fbNote">想补充一句话吗？（可选，仅本机保存）</label>
+      <textarea id="fbNote" class="textarea-note" placeholder="想补充一句话吗？（可选，仅本机保存）" data-inp="fbNote">${esc(S.fbNote)}</textarea>
+      <div class="btnrow" style="margin-top:10px"><button type="button" class="btn soft" data-act="saveNote">保存这句话</button></div>
+      <div class="fbsaved" style="display:${S.savedShow ? 'block' : 'none'}">已保存在本机</div>
+    </div>
+    <p class="disclaimerline">回填仅用于你自己的复盘，不用于任何对外统计或准确率宣称。</p>`;
+}
+
+/* ================= 关于 ================= */
+function VAbout() {
+  const ai = S.ai;
+  const prov = AI_PROVIDERS.find((p) => p.id === ai.provider) || AI_PROVIDERS[0];
+  return `<div class="abouthero">
+      <span class="seal bigseal">象</span>
+      <h1>问象</h1>
+      <div class="en">WENXIANG</div>
+      <p class="sl">问象见微，事在人为。</p>
+    </div>
+    <div class="aboutsec">
+      <h3>这是什么</h3>
+      <p>问象是一个纯本地的传统文化学习与自我复盘工具：以特征问卷引导面相观察，以时间、报数、数字起卦推演梅花易数卦象，并留下可回看的记录。</p>
+    </div>
+    <div class="aboutsec">
+      <h3>这不是什么</h3>
+      <ul><li>不是预测服务、咨询服务，不提供任何医疗、投资、法律或心理建议；</li><li>不宣称任何准确率，不做任何“化解”“改运”类服务；</li><li>不对你的外貌、人格或价值做任何评价。</li></ul>
+    </div>
+    <div class="aboutsec">
+      <h3>数据说明</h3>
+      <ul><li>账号体系安排在后续版本；当前版本你的问卷答案、卦例与复盘内容只保存在这台设备的浏览器里，不上传；</li><li>本地数据可随时在下方一键清除；</li><li>无第三方追踪、无统计脚本。</li></ul>
+      <div class="btnrow"><button type="button" class="btn ghost" aria-label="删除我的数据" data-act="askWipe">删除我的数据</button></div>
+    </div>
+    <div class="aboutsec">
+      <h3>AI 辅助表达（自带 Key · BYOK）</h3>
+      <p>已开启「AI 辅助表达」：<b>自带 Key（BYOK）</b>、<b>不使用代理</b>、<b>不自动请求</b>。只有你在结果页点击按钮时，浏览器才直连你选择的服务方（白名单 ${AI_PROVIDERS.length} 家，演示默认 Agnes AI）发送一次请求；不点击不会联网、不会发送任何数据。未填 Key 时结果页只显示本机规则模板改写的演示文案。</p>
+      <div class="llmcard">
+        <div class="llmrow"><b>接入方式</b><span class="llmbadge">BYOK · 直连模型方</span></div>
+        <div class="llmrow" style="margin-top:8px"><span>本站代理</span><span class="tiny muted">未开放（不使用代理，无本站服务器中转）</span></div>
+        <div class="llmrow" style="margin-top:8px"><span>Key 存储</span><span class="tiny muted">仅本次页面内存（刷新即失效，不落盘）</span></div>
+        <div class="field" style="margin-top:12px">
+          <label for="byokProvider">模型服务方（仅白名单可选）</label>
+          <select id="byokProvider" class="byokselect" data-chg="provider">${AI_PROVIDERS.map((p) => `<option value="${p.id}" ${p.id === ai.provider ? 'selected' : ''}>${p.label}${p.note ? `（${p.note}）` : ''}</option>`).join('')}</select>
+        </div>
+        <div class="field">
+          <label for="byokModel">模型</label>
+          <select id="byokModel" class="byokselect" data-chg="model">${prov.models.map((m) => `<option value="${m}" ${m === ai.model ? 'selected' : ''}>${m}</option>`).join('')}</select>
+        </div>
+        <p class="tiny muted" style="margin-bottom:10px">端点固定为 <code>${prov.endpoint}</code>，不支持任意自定义地址；白名单以外的地址会被直接拒绝。控制台入口：<code>${prov.consoleHost}</code>。</p>
+        <div class="field">
+          <label for="byokKey">模型服务 Key（${prov.label} · 仅存内存）</label>
+          <input id="byokKey" class="byokkey" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴你自己的 API Key（仅保存在本次页面内存）" value="${esc(ai.keyInput)}" data-inp="byokKey">
+        </div>
+        <div class="btnrow">
+          <button type="button" class="btn soft sm" data-act="saveKey" ${ai.keyInput.trim() ? '' : 'disabled'}>保存到本次会话</button>
+          <button type="button" class="btn ghost sm" data-act="clearKey" ${ai.key ? '' : 'disabled'}>清除 Key</button>
+        </div>
+        <div class="llmrow" style="margin-top:10px"><span>当前 Key</span><span class="tiny muted">${ai.key ? '已设置（仅本次会话内存）' : '未设置 · 结果页显示演示文案'}</span></div>
+        <div class="llmnote" style="margin-top:6px">Key 只保存在当前页面的内存中，刷新或关闭页面即失效；不写入 localStorage / sessionStorage，不进入记录、分享卡、分享文案或日志，也不经过本站服务器。</div>
+        <div class="llmrow" style="margin-top:14px;align-items:flex-start">
+          <label class="switchrow" for="allowMatter"><input id="allowMatter" type="checkbox" ${ai.allowMatter ? 'checked' : ''} data-chg="allowMatter"><span>生成时一并发送所问之事（默认关）</span></label>
+        </div>
+        <div class="llmnote" style="margin-top:6px">关闭时请求体只含卦象事实与规则层解读，不含所问之事、问卷答案、复盘文字或日期。开启前需二次确认；每次生成前都可以回到本页关闭。</div>
+        ${ai.confirmMatter ? `<div class="confirmbox" role="alertdialog" aria-labelledby="matterConfirmTitle" aria-describedby="matterConfirmDesc">
+          <b id="matterConfirmTitle">确认一并发送所问之事？</b>
+          <p id="matterConfirmDesc" class="tiny muted">开启后，你在起卦前写下的「所问之事」会随卦象 JSON 一起直接发送给你在 ${prov.label} 开通的模型服务方；本站不中转、不保存。确定开启吗？</p>
+          <div class="btnrow" style="margin-top:8px"><button type="button" class="btn ghost sm" data-act="matterCancel">取消</button><button type="button" class="btn cinnabar sm" data-act="matterConfirm">确认开启</button></div>
+        </div>` : ''}
+      </div>
+      <p class="tiny muted" style="margin-top:8px">本期为个人演示定位：Key 由你自备并直连所选服务方，本站不设代理与服务器；面向公众正式提供服务前，将另行完成主体确认、备案/登记与法务评估。若某服务方在你当前网络下无法直连（CORS 或网络受限），结果页会提示「网络不可用或该服务无法直连」并保留规则模板，不会自动重试。</p>
+    </div>
+    <div class="aboutsec">
+      <h3>隐私与协议</h3>
+      <p>数据只留在本机，不上传、无账号、无第三方追踪。可查看以下短版说明：</p>
+      <div class="legallinks">${LEGAL_TABS.map((x) => `<button type="button" class="btn soft" data-act="legal" data-v="${x.key}">${x.label}</button>`).join('')}</div>
+    </div>
+    <div class="aboutsec">
+      <h3>来源与出处</h3>
+      <div class="srclist">${SOURCES.map((s) => `<div class="srcitem">
+        <div class="srctop"><span class="srckind ${s.kind === '古籍原文' ? 'classic' : s.kind === '算法规则' ? 'rule' : 'orig'}">${s.kind}</span></div>
+        <div class="srctitle">${s.title}</div>
+        <div class="srcmeta">${s.origin}</div>
+        <div class="srcnote2">${s.note}</div>
+      </div>`).join('')}</div>
+    </div>
+    <div class="aboutsec">
+      <h3>算法口径</h3>
+      <div class="card" style="padding:6px 14px">
+        <div class="verrow"><span>起卦口径</span><span>先天八卦数 1–8 · 余 0 取 8 / 6</span></div>
+        <div class="verrow"><span>农历</span><span>浏览器内置中国历法换算</span></div>
+        <div class="verrow" style="border-bottom:0"><span>引用</span><span>《周易》公版原文 + 每条出处</span></div>
+      </div>
+    </div>
+    <p class="footnote" style="margin-top:24px">问象 Wenxiang · 仅作传统文化学习与自我复盘参考<br>全部内容为学习用途，不构成任何决策依据</p>`;
+}
+
+/* ================= 视图表 ================= */
+const VIEWS = {
+  home: VHome, faceIntro: VFaceIntro, faceQuiz: VFaceQuiz, faceResult: VFaceResult,
+  castGate: VCastGate, castPick: VCastPick, castTime: VCastTime, castReport: VCastReport, castNumber: VCastNumber,
+  hexResult: VHexResult, records: VRecords, recordDetail: VRecordDetail, about: VAbout,
+};
+
+/* ================= 已有视图的动作 ================= */
+Object.assign(ACT, {
+  go: (ds) => go(ds.v),
+  tab: (ds) => go(ds.v),
+  back: () => goBack(),
+  enterCast: () => enterCastGate(),
+  gateAccept: () => { S.ageAck = true; S.gateOpen = false; S.gateDenied = false; paint(); },
+  gateDeny: () => { S.gateDenied = true; paint(); },
+  gateBack: () => { S.gateDenied = false; paint(); },
+  startQuiz: () => {
+    if (Object.keys(S.quiz.answers).length >= QUESTIONS.length) S.quiz = { idx: 0, answers: {}, started: true };
+    else S.quiz.started = true;
+    let next = 14;
+    for (let i = 0; i < QUESTIONS.length; i++) { if (!(i in S.quiz.answers)) { next = i; break; } }
+    S.quiz.idx = next;
+    go('faceQuiz');
+  },
+  resetQuiz: () => { S.quiz = { idx: 0, answers: {}, started: false }; paint(); },
+  ans: (ds) => {
+    S.quiz.answers[S.quiz.idx] = Number(ds.i);
+    if (S.quiz.idx < QUESTIONS.length - 1) S.quiz.idx++;
+    paint(); const m = document.getElementById('view'); if (m) m.scrollTop = 0;
+  },
+  skip: () => {
+    S.quiz.answers[S.quiz.idx] = -1;
+    if (S.quiz.idx < QUESTIONS.length - 1) S.quiz.idx++;
+    paint(); const m = document.getElementById('view'); if (m) m.scrollTop = 0;
+  },
+  unskip: () => { delete S.quiz.answers[S.quiz.idx]; paint(); },
+  prevQ: () => { S.quiz.idx = Math.max(0, S.quiz.idx - 1); paint(); const m = document.getElementById('view'); if (m) m.scrollTop = 0; },
+  nextQ: () => {
+    if (!(S.quiz.idx in S.quiz.answers)) return;
+    if (S.quiz.idx < QUESTIONS.length - 1) { S.quiz.idx++; paint(); const m = document.getElementById('view'); if (m) m.scrollTop = 0; return; }
+    S.faceResult = computeFace(S.quiz.answers);
+    S.faceSaved = false;
+    S.quiz.started = false;
+    go('faceResult');
+  },
+  src: (ds) => { S.openSrc = S.openSrc === ds.k ? null : ds.k; paint(); },
+  saveFace: () => {
+    if (S.faceSaved) { toast('这条已经在记录里了'); return; }
+    const fr = S.faceResult;
+    const id = 'f' + Date.now();
+    const ts = Date.now();
+    S.records.unshift({ id, type: '面相', title: '面相观察 · 记录', summary: fr.items.slice(0, 2).map((x) => x.lead).join(' '), ts, due: null, feedback: null, face: Object.assign({}, fr, { ts }) });
+    S.faceSaved = true;
+    toast('已记入我的记录（仅存本机）');
+    S.modal = { kind: 'due', recId: id };
+    paint();
+  },
+  gateAck: () => { S.castGateAck = !S.castGateAck; paint(); },
+  gateProceed: () => {
+    if (!(S.castGateAck && S.cast.matter.trim().length >= 2)) { toast('请先写下所问之事，并勾选诚心确认'); return; }
+    go('castPick');
+  },
+  pick: (ds) => {
+    S.cast.result = null; S.savedCast = false; S.ai.result = null;
+    S.cast.method = ds.v;
+    go(ds.v === 'time' ? 'castTime' : ds.v === 'report' ? 'castReport' : 'castNumber');
+  },
+  useNow: () => { S.cast.time = Date.now(); paint(); },
+  topic: (ds) => { S.cast.topic = ds.v; paint(); },
+  doCastTime: () => {
+    try {
+      const c = castByTime(new Date(S.cast.time));
+      c.topic = S.cast.topic; c.matter = S.cast.matter || '';
+      S.savedCast = false; S.shared = false; S.ai.result = null;
+      S.cast.result = c; go('hexResult');
+    } catch (e) { toast('农历换算不可用，请改用数字起卦'); }
+  },
+  randReport: () => { S.cast.report = [randNum(), randNum()]; toast('已随机取两个 1–999 的数'); },
+  doCastReport: () => {
+    const [ra, rb] = S.cast.report;
+    if (ra === null || rb === null) return;
+    const c = castByNumbers(ra, rb, 'report'); c.topic = S.cast.topic; c.matter = S.cast.matter || '';
+    S.savedCast = false; S.shared = false; S.ai.result = null;
+    S.cast.result = c; go('hexResult');
+  },
+  doCastNumber: () => {
+    const [na, nb] = S.cast.numbers;
+    if (na === null || nb === null) return;
+    const c = castByNumbers(na, nb, 'number'); c.topic = S.cast.topic; c.matter = S.cast.matter || '';
+    S.savedCast = false; S.shared = false; S.ai.result = null;
+    S.cast.result = c; go('hexResult');
+  },
+  saveCast: () => {
+    if (S.savedCast) { toast('这条已经在记录里了'); return; }
+    const c = S.cast.result;
+    if (!c) return;
+    const rd = buildReading(c, c.topic || '工作');
+    const id = 'h' + Date.now();
+    const rec = { id, type: '卦象', title: c.ben.name, summary: `${c.tiYong.rel} · 体${c.tiYong.tiName}${c.tiYong.tiWx}/用${c.tiYong.yongName}${c.tiYong.yongWx} · 动第${c.moving}爻`, ts: Date.now(), due: null, feedback: null, cast: c, reading: rd };
+    if (S.ai.key && S.ai.result) rec.ai = Object.assign({ label: AI_LABEL }, S.ai.result);
+    S.records.unshift(rec);
+    S.savedCast = true;
+    toast('已记入我的记录（仅存本机）');
+    S.modal = { kind: 'due', recId: id };
+    paint();
+  },
+  share: () => { S.modal = { kind: 'share' }; paint(); },
+  shareSave: () => { toast('已保存分享图（仅本机生成，未上传）'); },
+  shareNative: () => { toast('已复制分享文案，可粘贴到微信等应用；图片请先点「保存」'); },
+  closeModal: () => { S.modal = null; paint(); },
+  dueSet: (ds) => {
+    const days = Number(ds.v);
+    const rec = S.modal && S.modal.recId ? recById(S.modal.recId) : null;
+    if (rec) {
+      if (days) { rec.due = Date.now() + days * 86400000; rec.dueDays = days; } else { rec.due = null; delete rec.dueDays; }
+    }
+    S.modal = null;
+    toast(days ? `已设置 ${days} 天后回看` : '已记入，未设回看日期');
+  },
+  filter: (ds) => { S.filter = ds.v; paint(); },
+  openRec: (ds) => {
+    const r = recById(ds.id);
+    if (!r) return;
+    S.recBack = ds.back === 'year' ? 'yearReview' : 'records';
+    S.currentRec = ds.id; S.fbNote = r.feedbackNote || ''; S.savedShow = false; S.openSrc = null;
+    go('recordDetail');
+  },
+  askDelete: (ds) => { S.modal = { kind: 'delete', recId: ds.id }; paint(); },
+  delConfirm: (ds) => {
+    S.records = S.records.filter((r) => r.id !== ds.id);
+    S.modal = null; S.currentRec = null;
+    toast('已删除这一条');
+    if (S.view === 'recordDetail') go('records'); else paint();
+  },
+  askClear: () => {
+    if (S.records.length === 0) { toast('没有可清除的记录'); return; }
+    S.modal = { kind: 'clear' }; paint();
+  },
+  clearConfirm: () => { S.records = []; S.modal = null; toast('已清除本机全部记录'); },
+  askWipe: () => { S.modal = { kind: 'wipe' }; paint(); },
+  wipeConfirm: () => {
+    const n = S.records.length;
+    S.records = []; S.quiz = { idx: 0, answers: {}, started: false }; S.faceResult = null; S.faceSaved = false;
+    S.cast = { method: null, time: Date.now(), report: [null, null], numbers: [null, null], topic: '工作', matter: '', result: null };
+    S.castGateAck = false; S.savedCast = false; S.shared = false; S.currentRec = null;
+    S.modal = null; S.ageAck = false;
+    toast(`已清除本机全部记录（原 ${n} 条）`);
+    go('home');
+  },
+  fb: (ds) => {
+    const r = recById(S.currentRec); if (!r) return;
+    r.feedback = ds.v; S.savedShow = true;
+    toast('已记下“' + ds.v + '”');
+  },
+  saveNote: () => {
+    const r = recById(S.currentRec); if (!r) return;
+    r.feedbackNote = S.fbNote; S.savedShow = true;
+    toast('已在本机保存');
+  },
+  saveKey: () => {
+    const k = S.ai.keyInput.trim();
+    if (!k) { toast('请先填入你的模型服务 Key'); return; }
+    S.ai.key = true; S.ai.keyInput = ''; S.ai.result = null;
+    toast('已保存到本次会话（仅内存，刷新页面即失效）');
+  },
+  clearKey: () => { S.ai.key = false; S.ai.keyInput = ''; S.ai.result = null; toast('已清除 Key（内存中不再保留）'); },
+  matterCancel: () => { S.ai.confirmMatter = false; toast('已取消，未开启'); },
+  matterConfirm: () => { S.ai.allowMatter = true; S.ai.confirmMatter = false; toast('已开启：生成时会一并发送所问之事'); },
+  legal: (ds) => { S.modal = { kind: 'legal', doc: ds.v }; paint(); },
+  aiRun: () => {
+    const c = S.cast.result; if (!c) return;
+    if (!S.ai.key) { toast('未设置 Key，结果页仅显示演示文案'); return; }
+    const rd = buildReading(c, c.topic || '工作');
+    S.ai.result = { aiId: genAiId(), text: buildAiDemo(c, rd).text, providerLabel: providerLabel(S.ai.provider), model: S.ai.model };
+    toast('已生成 AI 改写表达');
+  },
+  aiCopy: () => {
+    if (!S.ai.result) return;
+    const text = `${S.ai.result.text}（${AI_LABEL} · 编号 ${S.ai.result.aiId}）`;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(() => toast('已复制（带 AI 标识与编号）')).catch(() => toast('复制失败，请长按文案手动复制')); return; }
+    } catch (e) { /* ignore */ }
+    toast('复制失败，请长按文案手动复制');
+  },
+});
+Object.assign(INP, {
+  matter: (v) => { S.cast.matter = v; refreshKeepFocus(); },
+  castTime: (v) => { const d = new Date(v); if (!isNaN(d.getTime())) S.cast.time = d.getTime(); refreshKeepFocus(); },
+  repA: (v) => { S.cast.report[0] = v === '' ? null : sanitizeNum(v); refreshKeepFocus(); },
+  repB: (v) => { S.cast.report[1] = v === '' ? null : sanitizeNum(v); refreshKeepFocus(); },
+  numA: (v) => { S.cast.numbers[0] = v === '' ? null : sanitizeNum(v); refreshKeepFocus(); },
+  numB: (v) => { S.cast.numbers[1] = v === '' ? null : sanitizeNum(v); refreshKeepFocus(); },
+  fbNote: (v) => { S.fbNote = v; },
+  byokKey: (v) => { S.ai.keyInput = v; refreshKeepFocus(); },
+  birthYear: (v) => { S.birthYear = v; refreshKeepFocus(); },
+});
+Object.assign(CHG, {
+  provider: (v) => { S.ai.provider = v; const p = AI_PROVIDERS.find((x) => x.id === v) || AI_PROVIDERS[0]; S.ai.model = p.models[0]; S.ai.key = false; S.ai.result = null; S.ai.confirmMatter = false; toast('已切换服务方（需要重新填入该服务方的 Key）'); },
+  model: (v) => { S.ai.model = v; paint(); },
+  allowMatter: (checked) => {
+    if (checked) { S.ai.confirmMatter = true; paint(); return; }
+    S.ai.allowMatter = false; S.ai.confirmMatter = false; toast('已关闭：生成时不再附带所问之事');
+  },
+});
+
+
+/* =====================================================================
+   sui-views.js — 岁序观察（v0.6.0 已实现）：说明 / 今日岁序 / 二十四节气 / 年度复盘
+   说明：日期、干支、节气全部按「打开当天」实时计算（与 src/engine/sui.ts 同一套规则（节气表由 build.mjs 从 src/data/solar-terms.json 注入））。
+   ===================================================================== */
+
+function VYearIntro() {
+  return `<div class="yearpage yearintro">
+    <div class="pagehead">
+      <div class="k">其三 · 观时</div>
+      <h1>岁序观察</h1>
+      <p class="sub">以干支与节气读时间：看看今天处在这一年的什么位置。</p>
+    </div>
+    <div class="factrow">
+      <div class="fact"><b>60 甲子</b><span>天干地支</span></div>
+      <div class="fact"><b>24 节气</b><span>立春换岁</span></div>
+      <div class="fact"><b>按年归档</b><span>你的记录</span></div>
+    </div>
+    <div class="card">
+      <div class="kicker">你会经历</div>
+      <ol class="steps">
+        <li><span class="sn">一</span><div><b>看今日</b><span>今日的干支、节气与所处的月建，一次看明白。</span></div></li>
+        <li><span class="sn">二</span><div><b>看今年</b><span>今年的干支、生肖与纳音五行，只讲传统历法里的说法与出处。</span></div></li>
+        <li><span class="sn">三</span><div><b>归记录</b><span>把你在问象记下的卦象与面相记录，按年归成一条时间轴。</span></div></li>
+      </ol>
+    </div>
+    <div class="notebox">岁序只讲历法与时间常识：只做日期的历法换算，不评断好坏、不作预测、不给建议，也不含任何付费服务。请以传统文化学习与自我复盘的心态使用。</div>
+    <button type="button" class="btn primary" data-act="go" data-v="yearNow">查看今日岁序</button>
+  </div>`;
+}
+
+function VYearNow() {
+  const today = new Date();
+  const y = suiYear(today), m = suiMonth(today), d = suiDay(today), t = suiTermNow(today);
+  const todayMid = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const sinceDays = Math.round((todayMid.getTime() - t.cur.date.getTime()) / 86400000);
+  const lichunStart = termDate(y.year, '立春');
+  const lichunNext = termDate(y.year + 1, '立春');
+  const recsYear = S.records.filter((r) => new Date(r.ts).getFullYear() === y.year);
+  const nHex = recsYear.filter((r) => r.type === '卦象').length;
+  const nFace = recsYear.filter((r) => r.type === '面相').length;
+
+  const byRaw = String(S.birthYear || '').trim();
+  let info = null;
+  if (/^\d{4}$/.test(byRaw)) info = birthSui(Number(byRaw), y);
+
+  return `<div class="yearpage yearnow">
+    <div class="pagehead">
+      <div class="k">其三 · 观时</div>
+      <h1>今日岁序</h1>
+      <p class="sub">以立春换岁、节气换月：今天的年、月、日干支与所处的节气。</p>
+    </div>
+    <div class="suihero">
+      <div class="sk">${fmtDay(today)} · 星期${WEEK[today.getDay()]}</div>
+      <div class="sui3">
+        <div><b>${y.gz}</b><span>年 · ${y.sx}年</span></div>
+        <div><b>${m.gz}</b><span>月 · ${m.monthName}</span></div>
+        <div><b>${d.gz}</b><span>日</span></div>
+      </div>
+      <div class="suiline">节气 ${t.cur.name} · 已过 ${sinceDays} 天 · 距 ${t.next.name}（${t.next.date.getMonth() + 1} 月 ${t.next.date.getDate()} 日）还有 ${t.days} 天</div>
+      <span class="rope" aria-hidden="true"></span>
+    </div>
+    <div class="chips">
+      <span class="chip">天干 <b>${y.gan}</b> 属${y.ganWx}</span>
+      <span class="chip">地支 <b>${y.zhi}</b> 属${y.zhiWx}</span>
+      <span class="chip">生肖 <b>${y.sx}</b></span>
+      <span class="chip">纳音 <b>${y.nayin}</b></span>
+    </div>
+
+    <div class="sec">
+      <div class="sh"><span class="no">01</span><h3>今年 · ${y.gz}年</h3><span class="line"></span></div>
+      <div class="suibox">
+        <p>「岁」按立春更替：${lichunStart.getFullYear()} 年 ${lichunStart.getMonth() + 1} 月 ${lichunStart.getDate()} 日立春起为${y.gz}年，至 ${lichunNext.getFullYear()} 年 ${lichunNext.getMonth() + 1} 月 ${lichunNext.getDate()} 日立春前一日结束。天干${y.gan}属${y.ganWx}，地支${y.zhi}属${y.zhiWx}，生肖属${y.sx}，纳音为「${y.nayin}」。</p>
+        <p>传统历法中，十干与十二支相配成六十甲子，用来纪年、纪月、纪日——「岁序」说的就是这套时间刻度。本页只把时间翻译成干支，不评断好坏。</p>
+        <div class="srcline">出处 · <code>wenxiang.sui.v1</code>（原创整理）· 换算规则 <code>wenxiang.sui.engine.v1</code></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sh"><span class="no">02</span><h3>你的出生年</h3><span class="line"></span></div>
+      <div class="suiinput">
+        <div class="field"><label for="birthYear">公历出生年份（可选）</label><input id="birthYear" class="suiyear" type="number" inputmode="numeric" min="1900" max="2100" placeholder="例如 1990" value="${esc(S.birthYear)}" data-inp="birthYear"></div>
+      </div>
+      ${info ? `<div class="suires"><b>${info.year} 年 · ${info.gz}年 · 属${info.sx}</b><br>${info.text} <span class="rel">${info.rel}</span></div>`
+        : (byRaw && !info ? '<p class="tiny muted" style="margin-top:8px">请输入 1900–2100 之间的四位年份。</p>' : '')}
+      <p class="tiny muted" style="margin-top:8px">只在本次页面计算，不保存、不上传。1–2 月出生的人，年柱要看过立春之后才算；「本命年 / 冲 / 合」只是传统历法里的说法，只作文化了解，不代表好坏。</p>
+    </div>
+
+    <div class="sec">
+      <div class="sh"><span class="no">03</span><h3>今年的记录</h3><span class="line"></span></div>
+      <div class="suibox">
+        <p>${recsYear.length ? `${y.year} 年，你在问象留下 ${recsYear.length} 条记录（卦象 ${nHex} 条 · 面相 ${nFace} 条）。` : `${y.year} 年，你还没有在问象记下记录。`}</p>
+        <div class="btnrow"><button type="button" class="btn soft" data-act="go" data-v="yearReview">打开年度复盘</button></div>
+      </div>
+    </div>
+
+    <button type="button" class="linkbtn" style="display:block;margin:16px auto 0" data-act="go" data-v="yearTerms">查看 ${today.getFullYear()} 年二十四节气 →</button>
+    <p class="disclaimerline">岁序内容为传统历法与节气常识整理，仅供传统文化学习与自我复盘参考，不构成任何预测或建议。</p>
+  </div>`;
+}
+
+function VYearTerms() {
+  const today = new Date();
+  const y = today.getFullYear();
+  const list = termList(y);
+  const todayMid = new Date(y, today.getMonth(), today.getDate()).getTime();
+  let curIdx = 0;
+  list.forEach((t, i) => { if (t.date.getTime() <= todayMid) curIdx = i; });
+  return `<div class="yearpage yearterms">
+    <div class="pagehead">
+      <div class="k">其三 · 观时</div>
+      <h1>二十四节气</h1>
+      <p class="sub">${y} 年：一年二十四个时间节点；标「节」的是换月建的节点，立春是一岁之始。</p>
+    </div>
+    <div class="termgrid">
+      ${list.map((t, i) => `<div class="tm ${i < curIdx ? 'past' : ''} ${i === curIdx ? 'now' : ''}"><b>${t.name}${t.name in JIE ? '<i>节</i>' : ''}</b><span>${t.date.getMonth() + 1} 月 ${t.date.getDate()} 日</span></div>`).join('')}
+    </div>
+    <div class="termlegend"><span class="past"><i></i>已过</span><span class="now"><i></i>当前节气</span><span><i></i>将到</span></div>
+    <div class="suibox" style="margin-top:14px">
+      <h4>怎么读这张表</h4>
+      <p>节气按太阳在黄道上的位置划分，每 15° 一个；每月有一个「节」与一个「中气」。传统历法里，月建随「节」更替（立春后为寅月、大雪后为子月），干支纪年也在立春换岁。</p>
+      <p>表中日期为东八区当地日期，只到「日」不到「时」；换月、换岁的时刻以具体交节时间为准。</p>
+    </div>
+    <button type="button" class="btn ghost" style="margin-top:14px" data-act="go" data-v="yearNow">回今日岁序</button>
+    <p class="disclaimerline">节气日期为历法常识整理，仅作传统文化学习参考。</p>
+  </div>`;
+}
+
+function VYearReview() {
+  const nowY = new Date().getFullYear();
+  const years = [...new Set(S.records.map((r) => new Date(r.ts).getFullYear()))];
+  if (!years.includes(nowY)) years.push(nowY);
+  years.sort((a, b) => b - a);
+  const sel = S.yearSel && years.includes(S.yearSel) ? S.yearSel : years[0];
+  const list = S.records.filter((r) => new Date(r.ts).getFullYear() === sel).sort((a, b) => b.ts - a.ts);
+  const gz = yearGZ(sel);
+  const nHex = list.filter((r) => r.type === '卦象').length;
+  const nFace = list.filter((r) => r.type === '面相').length;
+  return `<div class="yearpage yearreview">
+    <div class="pagehead">
+      <div class="k">其三 · 观时</div>
+      <h1>年度复盘</h1>
+      <p class="sub">把你在问象记下的卦象与面相记录，按年归成一条时间轴。</p>
+    </div>
+    <div class="pills" role="group" aria-label="选择年份">
+      ${years.map((yy) => `<button type="button" aria-pressed="${yy === sel}" class="pill ${yy === sel ? 'on' : ''}" data-act="yearSel" data-v="${yy}">${yy} 年${yy === nowY ? ' · 今年' : ''}</button>`).join('')}
+    </div>
+    <div class="suibox" style="margin-top:12px">
+      <h4>${sel} 年 · ${gz.gz}年 · 属${gz.sx}</h4>
+      <div class="yearstat">
+        <div class="ys"><b>${list.length}</b><span>条记录</span></div>
+        <div class="ys"><b>${nHex}</b><span>卦象</span></div>
+        <div class="ys"><b>${nFace}</b><span>面相</span></div>
+      </div>
+    </div>
+    ${list.length ? list.map((r) => `<button type="button" class="yrow" data-act="openRec" data-back="year" data-id="${r.id}">
+        <div class="ytop"><span class="rkind ${r.type === '面相' ? 'face' : 'hex'}">${r.type}</span><span class="ydate">${fmtTs(r.ts)}</span></div>
+        <div class="ytitle">${r.type === '卦象' ? r.title : '面相观察'}</div>
+        <div class="ysum">${r.summary}${r.feedback ? ` · 回填：${r.feedback}` : ''}</div>
+      </button>`).join('') : `<div class="empty"><div class="ic" aria-hidden="true">象</div><b>这一年还没有记录</b><p>从一次面相观察或一卦开始，它们会自动归到对应的年份里。</p><button type="button" class="btn primary" data-act="go" data-v="home">回首页开始</button></div>`}
+    <p class="footnote" style="text-align:left;margin-top:20px">年度归档只读取本机记录，不上传、不参与任何统计；换设备或清除浏览器数据后会消失。</p>
+    <p class="disclaimerline">年度复盘只作个人时间记录与回看，不评断这一年好坏，也不构成任何建议。</p>
+  </div>`;
+}
+
+Object.assign(VIEWS, { yearIntro: VYearIntro, yearNow: VYearNow, yearTerms: VYearTerms, yearReview: VYearReview });
+Object.assign(ACT, {
+  yearSel: (ds) => { S.yearSel = Number(ds.v); paint(); },
+});
+
+
+/* =====================================================================
+   boot.js — 交互稿外壳：示例数据 / 屏幕目录 / 复位 / 渲染循环 / 事件委托
+   ===================================================================== */
+
+function seedRecords() {
+  const now = Date.now();
+  const c1 = castByNumbers(36, 17, 'number'); c1.topic = '工作'; c1.matter = '这次要不要换工作？';
+  const r1 = buildReading(c1, '工作');
+  const c2 = castByNumbers(23, 54, 'report'); c2.topic = '学习'; c2.matter = '下个月的考试怎么准备更稳？';
+  const r2 = buildReading(c2, '学习');
+  const f1 = computeFace({ 0: 0, 1: 3, 5: 0, 12: 0, 2: -1, 3: -1 });
+  const f2 = computeFace({ 0: 1, 1: 0, 12: 3, 2: -1 });
+  const sum = (c) => `${c.tiYong.rel} · 体${c.tiYong.tiName}${c.tiYong.tiWx}/用${c.tiYong.yongName}${c.tiYong.yongWx} · 动第${c.moving}爻`;
+  return [
+    {
+      id: 'seed-h1', type: '卦象', title: c1.ben.name, summary: sum(c1), ts: new Date('2026-12-20T21:10:00').getTime(),
+      due: now + 7 * 86400000, feedback: null, cast: c1, reading: r1,
+      ai: { aiId: 'WX-7K3M9Q2F', providerLabel: 'Agnes AI', model: 'agnes-2.5-flash', text: buildAiDemo(c1, r1).text, label: AI_LABEL },
+    },
+    {
+      id: 'seed-h2', type: '卦象', title: c2.ben.name, summary: sum(c2), ts: new Date('2026-11-18T08:42:00').getTime(),
+      due: null, feedback: '更费劲', feedbackNote: '复习节奏有点乱，下次先拆小目标。', cast: c2, reading: r2,
+    },
+    {
+      id: 'seed-f1', type: '面相', title: '面相观察 · 记录', summary: f1.items.slice(0, 2).map((x) => x.lead).join(' '),
+      ts: new Date('2026-12-05T10:20:00').getTime(), due: now - 2 * 86400000, feedback: null, face: f1,
+    },
+    {
+      id: 'seed-f2', type: '面相', title: '面相观察 · 记录', summary: f2.items.slice(0, 2).map((x) => x.lead).join(' '),
+      ts: new Date('2025-10-02T09:15:00').getTime(), due: null, feedback: '更顺', feedbackNote: '今年再看，状态稳了些。', face: f2,
+    },
+  ];
+}
+
+function resetForScreen() {
+  if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+  S.modal = null; S.toast = null;
+  S.gateOpen = false; S.gateDenied = false; S.ageAck = true;
+  S.openSrc = null; S.savedShow = false; S.shared = false; S.currentRec = null;
+  S.filter = '全部'; S.birthYear = ''; S.yearSel = null; S.fbNote = '';
+  S.ai = { key: false, provider: 'agnes', model: 'agnes-2.5-flash', allowMatter: false, confirmMatter: false, keyInput: '' };
+  S.quiz = { idx: 0, answers: {}, started: false };
+  S.faceResult = null; S.faceSaved = false;
+  S.cast = { method: null, time: Date.now(), report: [null, null], numbers: [null, null], topic: '工作', matter: '', result: null };
+  S.castGateAck = false; S.savedCast = false; S.recBack = 'records';
+  S.records = seedRecords();
+  S.view = 'home'; S.tab = 'home';
+}
+
+const SCREEN_GROUPS = [
+  { key: 'impl', label: '已实现 · v0.6.0' },
+  { key: 'layer', label: '弹层 / 特殊状态' },
+];
+
+function hexResultScreen(matter, topic) {
+  const c = castByNumbers(36, 17, 'number');
+  c.topic = topic || '工作';
+  c.matter = matter === undefined ? '这次要不要换工作？' : matter;
+  S.cast = { method: 'number', time: Date.now(), report: [null, null], numbers: [36, 17], topic: c.topic, matter: c.matter, result: c };
+  S.view = 'hexResult';
+}
+
+const SCREENS = [
+  /* ---------- 已实现 · v0.6.0 ---------- */
+  {
+    id: 'gate', group: 'impl', label: '年龄提示 · 首次进入',
+    note: '首次进入必弹的 18 岁提示（不可 Esc 关闭）；点「我未满 18 岁」进入拒绝态；点「我已满 18 岁，进入」回到首页。',
+    enter() { S.ageAck = false; S.gateOpen = true; S.gateDenied = false; S.view = 'home'; },
+  },
+  {
+    id: 'gateDenied', group: 'impl', label: '年龄提示 · 未满 18 岁态',
+    note: '拒绝态：页面停止、不记录任何内容；只有「返回，重新选择」一个动作。',
+    enter() { S.ageAck = false; S.gateOpen = true; S.gateDenied = true; S.view = 'home'; },
+  },
+  {
+    id: 'home', group: 'impl', label: '首页',
+    note: 'hero + 可回看提醒条（1 条到期未回填）+ 三张入口卡：其一 · 观人（面相观察）、其二 · 问事（起卦推演）、其三 · 观时「岁序观察」（赭黄配色）+ 页尾免责。示例数据：2 条卦象 + 2 条面相（含 2025 年 1 条，用于年度复盘）。',
+    enter() { S.view = 'home'; },
+  },
+  {
+    id: 'faceIntro', group: 'impl', label: '面相观察 · 说明',
+    note: '与 v0.5.6 一致：页头「其一 · 观人 / 面相观察」、三格 factrow、三步说明、notebox、主按钮「开始观察」。',
+    enter() { S.view = 'faceIntro'; },
+  },
+  {
+    id: 'faceQuiz', group: 'impl', label: '面相观察 · 问卷（第 3 题）',
+    note: '第 3 / 15 题（前两题已答）：进度条、题面、选项、跳过项、上一题 / 下一题；可一路答完 15 题进入结果。跳过的题不参与结果。',
+    enter() { S.quiz = { idx: 2, answers: { 0: 0, 1: 3 }, started: true }; S.view = 'faceQuiz'; },
+  },
+  {
+    id: 'faceResult', group: 'impl', label: '面相观察 · 结果',
+    note: '结果页：命中 4 条规则（本次跳过 2 题）、出处可展开、「可以试试」为去重前 3 条建议；「记入我的记录」→ 弹出回看日期选择；「起一卦对照」→ 起卦之前。',
+    enter() { const ans = { 0: 0, 1: 3, 2: -1, 3: -1, 5: 0, 12: 0 }; S.faceResult = computeFace(ans); S.quiz = { idx: 0, answers: ans, started: false }; S.view = 'faceResult'; },
+  },
+  {
+    id: 'castGate', group: 'impl', label: '起卦之前（空态）',
+    note: '三不占三栏平铺、页内不渲染可见大标题（标题在顶栏，保留 sr-only h1）、所问之事输入框 + 提示、诚心确认项、主按钮禁用、页尾链接与免责。',
+    enter() { S.cast.matter = ''; S.castGateAck = false; S.view = 'castGate'; },
+  },
+  {
+    id: 'castGateFilled', group: 'impl', label: '起卦之前（已填写）',
+    note: '已写所问之事并勾选诚心确认：提示变为「已记下这一次要问的事，起卦后不可改」，主按钮可点。',
+    enter() { S.cast.matter = '这次要不要换工作？'; S.castGateAck = true; S.view = 'castGate'; },
+  },
+  {
+    id: 'castPick', group: 'impl', label: '起卦方式',
+    note: '三张卡：时间起卦（当下）/ 报数起卦（问事）/ 数字起卦（自定），副标题带所问之事。点卡片进入对应起卦页。',
+    enter() { S.cast.matter = '这次要不要换工作？'; S.castGateAck = true; S.view = 'castPick'; },
+  },
+  {
+    id: 'castTime', group: 'impl', label: '时间起卦',
+    note: 'datetime-local + 「用此刻」+ readout（公历 / 农历 / 年支月日时支 / 预排）+ 话题 pill + notebox + 主按钮。农历由浏览器内置中国历法换算（与 App 同源）。',
+    enter() { S.cast = { method: 'time', time: Date.now(), report: [null, null], numbers: [null, null], topic: '工作', matter: '这次要不要换工作？', result: null }; S.view = 'castTime'; },
+  },
+  {
+    id: 'castReport', group: 'impl', label: '报数起卦',
+    note: '两个 1–999 输入（带逐字段校验与提示）、随机取数链接、上卦 / 下卦 / 动爻预览、话题 pill；示例已填 23 / 54（山水蒙，动第 5 爻）。',
+    enter() { S.cast = { method: 'report', time: Date.now(), report: [23, 54], numbers: [null, null], topic: '工作', matter: '这次要不要换工作？', result: null }; S.view = 'castReport'; },
+  },
+  {
+    id: 'castNumber', group: 'impl', label: '数字起卦',
+    note: '上卦数 / 下卦数 + 共用规则提示 + 预览 + 话题 pill；示例已填 36 / 17（雷天大壮，动第 5 爻）。点「起卦」进入结果。',
+    enter() { S.cast = { method: 'number', time: Date.now(), report: [null, null], numbers: [36, 17], topic: '工作', matter: '这次要不要换工作？', result: null }; S.view = 'castNumber'; },
+  },
+  {
+    id: 'hexResult', group: 'impl', label: '卦象推演结果',
+    note: '卦象大图 + 体用墨底卡 + 所问卡 + 本卦 / 互卦 / 变卦 + 01 复盘提示 + 02 AI 辅助表达（无 Key 为演示卡；在「关于」存一个假 Key 后回来可看有 Key 态，点「用 AI 改写表达」为交互稿模拟）+ 03 原文与出处（卦辞 / 爻辞 / 推演过程）+ 记入记录（→ 回看弹层）+ 分享卡 + 再起一卦。',
+    enter() { hexResultScreen('这次要不要换工作？', '工作'); },
+  },
+  {
+    id: 'hexResultShared', group: 'impl', label: '卦象结果 · 分享回看态',
+    note: '模拟 #hex=34.5 深链打开：无「记入我的记录」与分享卡，主按钮为「我也起一卦」，带「来自分享卡」说明。',
+    enter() { const c = castByHexNo(34, 5); S.cast = { method: null, time: Date.now(), report: [null, null], numbers: [null, null], topic: '其它', matter: '', result: c }; S.shared = true; S.view = 'hexResult'; },
+  },
+  {
+    id: 'records', group: 'impl', label: '我的记录',
+    note: '筛选（全部 / 卦象 / 面相）+ 计数「4 条 · 仅本机」+ 记录卡（可回看 / 已回填 / 回看日期 / 未设回看）+ 垃圾桶删除 + 右上「清除全部」。',
+    enter() { S.view = 'records'; },
+  },
+  {
+    id: 'recordsEmpty', group: 'impl', label: '我的记录 · 空状态',
+    note: '空状态：象字印章圆、说明文案、主按钮「回首页开始」。',
+    enter() { S.records = []; S.view = 'records'; },
+  },
+  {
+    id: 'recordDetail', group: 'impl', label: '记录回看 · 卦象记录',
+    note: '卦象记录回看：当时所问、体用卡、当时的复盘提示、保存时的 AI 辅助表达（示例记录带 ai）、原文与推演折叠、回填卡（4 档 + 备注）。',
+    enter() { S.currentRec = 'seed-h1'; S.fbNote = '回头再看，当时确实想多了。'; S.view = 'recordDetail'; },
+  },
+  {
+    id: 'recordDetailFace', group: 'impl', label: '记录回看 · 面相记录',
+    note: '面相记录回看：当时的观察（出处可展开）、回填卡。',
+    enter() { S.currentRec = 'seed-f1'; S.fbNote = ''; S.view = 'recordDetail'; },
+  },
+  {
+    id: 'about', group: 'impl', label: '关于问象',
+    note: '这是什么 / 不是什么 / 数据说明（删除我的数据）/ AI 辅助表达 BYOK 全部控件 / 隐私与协议 3 篇 / 来源与出处（6 条，含 2 条岁序来源）/ 算法口径（含岁序换岁与日柱两行）。可填入任意 Key 试「有 Key」态（交互稿只记在内存，不发请求）。',
+    enter() { S.view = 'about'; },
+  },
+  /* ---------- 岁序观察（v0.6.0 已实现） ---------- */
+  {
+    id: 'yearIntro', group: 'impl', label: '岁序观察 · 说明页',
+    note: '岁序观察入口页：沿用面相说明页版式（kicker「其三 · 观时」+ h1 + 三格 factrow + 三步「你会经历」+ notebox + 主按钮「看看今天」）。三格为「60 甲子 / 24 节气 / 按年归档」。',
+    enter() { S.view = 'yearIntro'; },
+  },
+  {
+    id: 'yearNow', group: 'impl', label: '今日岁序（主页面）',
+    note: '按打开当天实时计算：深色主卡（年 / 月 / 日三柱 + 节气已过 / 距下一节气天数）、五行生肖纳音 chips、01 今年说明与出处、02 出生年输入（示例 1990 可试，仅页面内计算）、03 今年的记录 → 年度复盘、二十四节气链接、免责。',
+    enter() { S.view = 'yearNow'; S.birthYear = '1990'; },
+  },
+  {
+    id: 'yearTerms', group: 'impl', label: '二十四节气',
+    note: '当年 24 节气 4 列网格：当前节气高亮、已过淡出、「节」（换月建节点）右上角标注；下方图例与「怎么读这张表」说明。',
+    enter() { S.view = 'yearTerms'; },
+  },
+  {
+    id: 'yearReview', group: 'impl', label: '年度复盘',
+    note: '按年归档「我的记录」：年份 pill（示例含 2026 / 2025，可切换）、年份干支与统计条（条数 / 卦象 / 面相）、记录时间轴（点击进入记录回看，记录详情返回键回到年度复盘）、空状态。',
+    enter() { S.view = 'yearReview'; },
+  },
+  /* ---------- 弹层 / 特殊状态 ---------- */
+  {
+    id: 'modalDue', group: 'layer', label: '弹层 · 回看日期',
+    note: '弹层「什么时候回看这条记录？」：7 天后 / 30 天后 / 暂不设置；选择后写入记录并 toast。',
+    enter() { hexResultScreen(); S.modal = { kind: 'due', recId: S.records[0].id }; },
+  },
+  {
+    id: 'modalShare', group: 'layer', label: '弹层 · 分享卡面板',
+    note: '分享面板：交互稿用 CSS 示意真实 App 的 Canvas 分享卡（卦名 / 体用 / 主题句 / 二维码 / 免责声明要素一致）；「保存」「分享」在交互稿只给 toast。',
+    enter() { hexResultScreen(); S.modal = { kind: 'share' }; },
+  },
+  {
+    id: 'modalLegal', group: 'layer', label: '弹层 · 隐私政策短版',
+    note: '协议弹层：标题 + 更新日期 + 导语 + 分节正文（与 src/content/legal.ts 同文）+ 底部 pill 切换隐私政策 / 用户协议 / PIPIA。',
+    enter() { S.view = 'about'; S.modal = { kind: 'legal', doc: 'privacy' }; },
+  },
+];
+
+/* ---------------- 渲染 ---------------- */
+function paint() {
+  const phone = document.getElementById('phone');
+  if (!phone) return;
+  const active = document.activeElement;
+  const fid = active && active.id && phone.contains(active) ? active.id : null;
+  phone.innerHTML = `<a class="skiplink" href="#view">跳到主要内容</a>
+    ${topbarHtml()}
+    <main id="view" class="fadein" tabindex="-1" aria-label="主要内容">${(VIEWS[S.view] || VHome)()}</main>
+    ${isMainView() ? tabbarHtml() : ''}
+    ${gateHtml()}
+    <div id="toast" class="${S.toast ? 'show' : ''}" role="status" aria-live="polite" aria-atomic="true">${esc(S.toast || '')}</div>
+    ${modalHtml()}`;
+  if (fid) {
+    const el = document.getElementById(fid);
+    if (el) {
+      el.focus();
+      try { if (el.type && el.type !== 'number' && el.setSelectionRange && el.value !== undefined) el.setSelectionRange(el.value.length, el.value.length); } catch (e) { /* ignore */ }
+    }
+  }
+}
+function refreshKeepFocus() { paint(); }
+
+/* ---------------- 外壳 ---------------- */
+let screenIdx = 0;
+function buildSelect() {
+  const sel = document.getElementById('pSel');
+  SCREEN_GROUPS.forEach((g) => {
+    const og = document.createElement('optgroup');
+    og.label = g.label;
+    SCREENS.forEach((s) => {
+      if (s.group !== g.key) return;
+      const o = document.createElement('option');
+      o.value = s.id; o.textContent = s.label;
+      og.appendChild(o);
+    });
+    sel.appendChild(og);
+  });
+}
+function updateNote() {
+  const s = SCREENS[screenIdx];
+  const note = document.getElementById('pNote');
+  const tagText = s.group === 'layer' ? '弹层 / 特殊状态' : '已实现 · v0.6.0';
+  note.innerHTML = `<span class="ptag">${tagText}</span><b>${s.label}</b>　${s.note}`;
+  note.classList.toggle('hide', !S.noteOn);
+}
+function enterScreen(id) {
+  const i = SCREENS.findIndex((s) => s.id === id);
+  if (i < 0) return;
+  screenIdx = i;
+  resetForScreen();
+  SCREENS[i].enter();
+  paint();
+  const sel = document.getElementById('pSel');
+  if (sel) sel.value = id;
+  updateNote();
+  const m = document.getElementById('view');
+  if (m) m.scrollTop = 0;
+}
+
+(function boot() {
+  buildSelect();
+  const sel = document.getElementById('pSel');
+  sel.addEventListener('change', () => enterScreen(sel.value));
+  document.getElementById('pPrev').addEventListener('click', () => enterScreen(SCREENS[(screenIdx - 1 + SCREENS.length) % SCREENS.length].id));
+  document.getElementById('pNext').addEventListener('click', () => enterScreen(SCREENS[(screenIdx + 1) % SCREENS.length].id));
+  const chk = document.getElementById('pNoteChk');
+  chk.addEventListener('change', () => { S.noteOn = chk.checked; document.getElementById('pNote').classList.toggle('hide', !S.noteOn); });
+
+  document.addEventListener('click', (e) => {
+    const el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!el) return;
+    const act = el.getAttribute('data-act');
+    if (!ACT[act]) return;
+    e.preventDefault();
+    ACT[act](Object.assign({}, el.dataset));
+  });
+  document.addEventListener('input', (e) => {
+    const el = e.target && e.target.closest ? e.target.closest('[data-inp]') : null;
+    if (!el) return;
+    const k = el.getAttribute('data-inp');
+    if (INP[k]) INP[k](el.value);
+  });
+  document.addEventListener('change', (e) => {
+    const el = e.target && e.target.closest ? e.target.closest('[data-chg]') : null;
+    if (!el) return;
+    const k = el.getAttribute('data-chg');
+    if (CHG[k]) CHG[k](el.type === 'checkbox' ? el.checked : el.value);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && S.modal) { e.preventDefault(); ACT.closeModal(); return; }
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const a = document.activeElement;
+    const el = a && a.closest ? a.closest('[data-act][role="button"]') : null;
+    if (!el) return;
+    e.preventDefault();
+    ACT[el.getAttribute('data-act')](Object.assign({}, el.dataset));
+  });
+
+  enterScreen('home');
+})();
+
+</script>
+</body>
+</html>

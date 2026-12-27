@@ -33,7 +33,7 @@ describe('P0-PF-01 入口不静态引入重模块', () => {
     expect(app).toMatch(/import\(['"]\.\/data\/yao['"]\)/);
   });
   it('面相三视图、关于页、协议正文、分享面板均为 lazy 动态加载', () => {
-    for (const p of ['./components/SharePanel', './components/LegalSheet', './pages/FaceViews', './pages/AboutView']) {
+    for (const p of ['./components/SharePanel', './components/LegalSheet', './pages/FaceViews', './pages/AboutView', './pages/SuiViews']) {
       expect(app).toContain(`import('${p}')`);
     }
   });
@@ -146,5 +146,101 @@ describe('P0-AC-02 / AC-03 / SE-03 语义结构', () => {
     expect(app).toContain('<h1 className="hn">');
     expect(face).toContain('<h1 className="qtitle">');
     expect(about).toContain('<h1>问象</h1>');
+  });
+});
+
+describe('岁序观察 v0.6.0 守卫', () => {
+  const app = read('src/App.tsx');
+  const sui = read('src/pages/SuiViews.tsx');
+  const sources = read('src/data/sources.ts');
+  const store = read('src/state/store.ts');
+  const css = read('src/styles/app.css');
+
+  it('四个岁序视图已接入：lazy + 分发 + 顶栏标题 + 返回映射', () => {
+    for (const name of ['VYearIntro', 'VYearNow', 'VYearTerms', 'VYearReview']) {
+      expect(app).toContain(`const ${name} = lazy(() => import('./pages/SuiViews')`);
+      expect(app).toContain(`case '${name[1].toLowerCase()}${name.slice(2)}': return <${name} />;`);
+      expect(sui).toContain(`export function ${name}()`);
+    }
+    expect(app).toContain("yearIntro: '岁序观察'");
+    expect(app).toContain("yearNow: '今日岁序'");
+    expect(app).toContain("yearTerms: '二十四节气'");
+    expect(app).toContain("yearReview: '年度复盘'");
+    // 返回映射：今日岁序→说明页；节气/年度复盘→今日岁序；说明页→首页
+    expect(app).toContain("if (v === 'yearIntro') { go('home'); return; }");
+    expect(app).toContain("if (v === 'yearNow') { go('yearIntro'); return; }");
+    expect(app).toContain("if (v === 'yearTerms' || v === 'yearReview') { go('yearNow'); return; }");
+    // 二级页（不进主视图 tabbar）
+    expect(app).toContain("const isMain = view === 'home' || view === 'records' || view === 'about';");
+  });
+
+  it('记录回看返回目标：从年度复盘进入则回年度复盘（recBack 不持久化）', () => {
+    expect(store).toContain("export type RecBack = 'records' | 'yearReview'");
+    expect(store).toContain('recBack: RecBack;');
+    expect(store).toContain("recBack: 'records',");
+    expect(store).toContain("setRecBack: (v) => set({ recBack: v })");
+    expect(sui).toContain("st.setRecBack('yearReview')");
+    expect(app).toContain("st.setRecBack('records')");
+    expect(app).toContain("if (v === 'recordDetail') { go(useStore.getState().recBack); return; }");
+  });
+
+  it('首页第三张入口卡（其三 · 观时 · 岁序观察，赭黄 .entry.time）', () => {
+    expect(app).toContain('className="entry time"');
+    expect(app).toContain('<div className="num">其三 · 观时</div>');
+    expect(app).toContain('<div className="etitle">岁序观察</div>');
+    expect(app).toContain('以干支与节气读时间：看今日岁序、今年干支与二十四节气，把这一年的记录归成时间轴。');
+    expect(app).toMatch(/className="entry face"[\s\S]*className="entry hex"[\s\S]*className="entry time"/);
+    expect(css).toContain('.entry.time{background:linear-gradient(140deg,#F8EEDA 0%,#EBD9B4 100%);color:var(--ink);border-color:#D5BC8B}');
+  });
+
+  it('关于页：来源 2 条 + 算法口径 2 行', () => {
+    expect(sources).toContain("id: 'wenxiang.sui.v1'");
+    expect(sources).toContain("id: 'wenxiang.sui.engine.v1'");
+    const about = read('src/pages/AboutView.tsx');
+    expect(about).toContain('<span>岁序 · 换岁</span><span>立春换岁 · 十二节换月建</span>');
+    expect(about).toContain('<span>岁序 · 日柱</span><span>锚点 2000-01-01 戊午 · 按日推算</span>');
+  });
+
+  it('节气表已入库且覆盖 1900–2100（201 年 × 24）', () => {
+    const raw = read('src/data/solar-terms.json');
+    expect(raw.length).toBeGreaterThan(20000);
+    const table = JSON.parse(raw) as Record<string, string>;
+    const years = Object.keys(table);
+    expect(years.length).toBe(201);
+    expect(years[0]).toBe('1900');
+    expect(years[200]).toBe('2100');
+    expect(table['2026'].slice(0, 4)).toBe('0105');
+    expect(table['2026'].slice(92, 96)).toBe('1222');
+  });
+
+  it('岁序数据与视图：不落盘、不联网、只读本机记录', () => {
+    // partialize 字段集合保持 v0.5.x 的 4 个，未把出生年/记录回跳目标写进本机存储
+    expect(store).toMatch(/partialize:[\s\S]*?return \{\s*records: s\.records,\s*quiz: s\.quiz,\s*faceResult: s\.faceResult,\s*savedCast: s\.savedCast,\s*\};/);
+    expect(sui).not.toMatch(/fetch\(|XMLHttpRequest|localStorage|sessionStorage/);
+    expect(sui).toContain("useStore((s) => s.records)");
+    expect(sui).not.toMatch(/addCastRecord|addFaceRecord/);
+    // 出生年份只存组件内 state
+    expect(sui).toContain("const [birth, setBirth] = useState('');");
+    expect(sui).toContain('htmlFor="birthYear"');
+    expect(sui).toContain('id="birthYear"');
+  });
+
+  it('合规话术：免责三处 + 出生年口径提示 + 不出现禁用词', () => {
+    const data = read('src/data/sui.ts');
+    for (const s of ['岁序内容为传统历法与节气常识整理', '年度复盘只作个人时间记录与回看', '只做日期的历法换算，不评断好坏', '只作文化了解，不代表好坏']) {
+      expect(data + sui).toContain(s);
+    }
+    const banned = ['吉凶', '运势', '化解', '改运', '转运', '消灾', '辟邪', '开运', '招财', '算命', '占卜', '预测未来', '命理预测', '精准', '百分百', '最准', '灵验'];
+    const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+    for (const t of banned) {
+      expect(strip(data), `src/data/sui.ts 含禁用词「${t}」`).not.toContain(t);
+      expect(strip(sui), `src/pages/SuiViews.tsx 含禁用词「${t}」`).not.toContain(t);
+    }
+  });
+
+  it('岁序样式：今日主卡 / 节气网格 / 年度复盘 / 矮屏收紧齐备', () => {
+    for (const rule of ['.suihero{', '.suihero .sui3{', '.termgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:12px}', '.termgrid .tm.now{', '.yearstat{', '.yrow{', '.field input.suiyear{', '@media (max-height:720px){']) {
+      expect(css).toContain(rule);
+    }
   });
 });

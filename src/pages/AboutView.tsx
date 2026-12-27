@@ -146,6 +146,8 @@ export default function VAbout() {
         <div className="card" style={{ padding: '6px 14px' }}>
           <div className="verrow"><span>起卦口径</span><span>先天八卦数 1–8 · 余 0 取 8 / 6</span></div>
           <div className="verrow"><span>农历</span><span>浏览器内置中国历法换算</span></div>
+          <div className="verrow"><span>岁序 · 换岁</span><span>立春换岁 · 十二节换月建</span></div>
+          <div className="verrow"><span>岁序 · 日柱</span><span>锚点 2000-01-01 戊午 · 按日推算</span></div>
           <div className="verrow" style={{ borderBottom: 0 }}><span>引用</span><span>《周易》公版原文 + 每条出处</span></div>
         </div>
       </div>

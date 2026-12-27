@@ -19,6 +19,11 @@ const VFaceIntro = lazy(() => import('./pages/FaceViews').then((m) => ({ default
 const VFaceQuiz = lazy(() => import('./pages/FaceViews').then((m) => ({ default: m.VFaceQuiz })));
 const VFaceResult = lazy(() => import('./pages/FaceViews').then((m) => ({ default: m.VFaceResult })));
 const VAbout = lazy(() => import('./pages/AboutView'));
+/** 岁序观察四视图（v0.6.0）：含 1900–2100 节气表，按需加载，不进首屏入口包。 */
+const VYearIntro = lazy(() => import('./pages/SuiViews').then((m) => ({ default: m.VYearIntro })));
+const VYearNow = lazy(() => import('./pages/SuiViews').then((m) => ({ default: m.VYearNow })));
+const VYearTerms = lazy(() => import('./pages/SuiViews').then((m) => ({ default: m.VYearTerms })));
+const VYearReview = lazy(() => import('./pages/SuiViews').then((m) => ({ default: m.VYearReview })));
 /** 结果页「02 AI 辅助表达」卡：进入结果页才加载，并进一步把 BYOK 重模块（prompt/client/pipeline/run）留到点击按钮时再加载。 */
 const AiSection = lazy(() => import('./components/AiSection'));
 
@@ -76,7 +81,10 @@ function goBack(v: ViewName) {
   if (v === 'castGate') { go('home'); return; }
   if (v === 'castPick') { go('castGate'); return; }
   if (v === 'castTime' || v === 'castReport' || v === 'castNumber' || v === 'hexResult') { go('castPick'); return; }
-  if (v === 'recordDetail') { go('records'); return; }
+  if (v === 'recordDetail') { go(useStore.getState().recBack); return; }
+  if (v === 'yearIntro') { go('home'); return; }
+  if (v === 'yearNow') { go('yearIntro'); return; }
+  if (v === 'yearTerms' || v === 'yearReview') { go('yearNow'); return; }
   go('home');
 }
 /* ============ 壳 ============ */
@@ -84,6 +92,7 @@ const TITLES: Record<ViewName, string> = {
   home: '问象 Wenxiang', faceIntro: '面相观察', faceQuiz: '面相观察', faceResult: '观察结果',
   castGate: '起卦之前', castPick: '起卦推演', castTime: '时间起卦', castReport: '报数起卦', castNumber: '数字起卦',
   hexResult: '卦象推演结果', records: '我的记录', recordDetail: '记录回看', about: '关于问象',
+  yearIntro: '岁序观察', yearNow: '今日岁序', yearTerms: '二十四节气', yearReview: '年度复盘',
 };
 const TABS: { id: 'home' | 'records' | 'about'; label: string; icon: string }[] = [
   { id: 'home', label: '首页', icon: IC.home }, { id: 'records', label: '记录', icon: IC.book }, { id: 'about', label: '关于', icon: IC.about },
@@ -183,6 +192,10 @@ function ViewSwitch({ view }: { view: ViewName }) {
     case 'records': return <VRecords />;
     case 'recordDetail': return <VRecordDetail />;
     case 'about': return <VAbout />;
+    case 'yearIntro': return <VYearIntro />;
+    case 'yearNow': return <VYearNow />;
+    case 'yearTerms': return <VYearTerms />;
+    case 'yearReview': return <VYearReview />;
     default: return <VHome />;
   }
 }
@@ -367,6 +380,13 @@ function VHome() {
           <div className="num">其二 · 问事</div>
           <div className="etitle">起卦推演</div>
           <div className="edesc">梅花易数：时间、报数、数字三种起卦，给出本卦、互卦、变卦与体用关系。</div>
+          <div className="arrow" aria-hidden="true"><span dangerouslySetInnerHTML={{ __html: IC.arrow }} /></div>
+        </button>
+        <button type="button" className="entry time" onClick={() => go('yearIntro')}>
+          <span className="stamp" aria-hidden="true">岁</span>
+          <div className="num">其三 · 观时</div>
+          <div className="etitle">岁序观察</div>
+          <div className="edesc">以干支与节气读时间：看今日岁序、今年干支与二十四节气，把这一年的记录归成时间轴。</div>
           <div className="arrow" aria-hidden="true"><span dangerouslySetInnerHTML={{ __html: IC.arrow }} /></div>
         </button>
       </div>
@@ -704,7 +724,7 @@ function VRecords() {
   const [filter, setFilter] = useState<'全部' | '卦象' | '面相'>('全部');
   const now = Date.now();
   const list = records.filter((r) => filter === '全部' || r.type === filter);
-  const openRec = (id: string) => { useStore.getState().setCurrentRec(id); go('recordDetail'); };
+  const openRec = (id: string) => { const st = useStore.getState(); st.setRecBack('records'); st.setCurrentRec(id); go('recordDetail'); };
   return (
     <>
       <div className="rhead"><h1>我的记录</h1><button type="button" className="linkbtn red" aria-label="清除全部记录" onClick={() => { if (records.length === 0) { toast('没有可清除的记录'); return; } openModal({ kind: 'clear' }); }}>清除全部</button></div>
