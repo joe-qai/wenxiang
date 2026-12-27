@@ -144,6 +144,39 @@
   .quiznav .next{flex:1}
   .quizhint{text-align:center;margin-top:12px}
 
+  /* forms */
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:7px;letter-spacing:.04em}
+  .field input{width:100%;height:56px;border-radius:15px;border:1px solid var(--line);background:var(--card);font-size:24px;font-weight:700;padding:0 16px;color:var(--ink);font-family:var(--serif);outline:none;letter-spacing:.04em}
+  .field input:focus{border-color:var(--ink)}
+  .field.err input{border-color:var(--cinnabar);background:#FCF3EF}
+  .field .msg{font-size:12px;margin-top:6px;color:var(--muted)}
+  .field.err .msg{color:var(--cinnabar)}
+  .field{min-width:0}
+  .field input{max-width:100%;min-width:0}
+  .field input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;font-size:15px;font-weight:600;font-family:var(--sans);height:48px;padding:0 12px;line-height:46px;text-align:left}
+  .field input[type=datetime-local]::-webkit-date-and-time-value{text-align:left;min-height:0}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .pills{display:flex;flex-wrap:wrap;gap:8px}
+  .pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 15px;font-size:13px;cursor:pointer;color:var(--ink);transition:all .15s ease;line-height:1.4}
+  .pill.on{background:var(--ink);color:#F6F1E7;border-color:var(--ink)}
+  .sectlabel{font-size:12px;color:var(--muted);letter-spacing:.08em;margin:22px 0 10px;display:flex;justify-content:space-between;align-items:center}
+  .cta{margin-top:24px}
+  .cta .btn{width:100%}
+  .readout{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:4px 16px;margin-top:14px}
+  .readout .r{display:flex;justify-content:space-between;align-items:baseline;padding:11px 0;border-bottom:1px dashed #E6DDCB;font-size:13px}
+  .readout .r:last-child{border-bottom:0}
+  .readout .r span{color:var(--muted)}
+  .readout .r b{font-family:var(--serif);font-size:15px;letter-spacing:.03em}
+  .readout .r b.red{color:var(--cinnabar)}
+  .center{text-align:center}
+  /* cast gate (三不占) */
+  .gatecard{padding:6px 16px}
+  .gate-item{display:flex;gap:11px;align-items:flex-start;padding:12px 0;border-bottom:1px dashed #E6DDCB}
+  .gate-item:last-child{border-bottom:0}
+  .gate-item .gi-no{flex:none;width:24px;height:24px;border-radius:50%;border:1px solid var(--cinnabar);color:var(--cinnabar);font-family:var(--serif);font-weight:700;font-size:13px;display:grid;place-items:center;line-height:1;margin-top:1px}
+  .gate-item b{display:block;font-family:var(--serif);font-size:16px;font-weight:700;letter-spacing:.04em;line-height:1.4}
+  .gate-item span{display:block;font-size:12.5px;color:var(--muted);line-height:1.7;margin-top:2px}
   /* 起卦之前（v0.5.4）：顶栏已显示「起卦之前」，页内不渲染重复大标题（保留 sr-only h1 语义）；
      三不占左右三等栏平铺铺满整行（页左右 clamp 留白），整页按可用高度纵向分布，矮屏收紧见文末 */
   .gatepage{min-height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:0 clamp(5px,2vw,8px)}

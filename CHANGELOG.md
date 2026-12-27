@@ -2,6 +2,20 @@
 
 本项目遵循「日期 + 语义化版本」记录；日期均为北京时间。
 
+## v0.5.6 — 2026-12-27
+
+主题：**修复 v0.5.5 误删表单基础样式导致的起卦输入框变形（`.field input`、时间输入、pills、readout、三不占卡片等全部恢复为 v0.5.4 原样）。**
+
+### 变更
+- **恢复被误删的样式区**（`src/styles/app.css`）：v0.5.5 调整面相区块时替换范围过大，连同 `/* forms */` 段一并删除；已从 v0.5.4 精确恢复：`.field{margin-bottom:14px}`、`.field label`、`.field input{height:56px;font-size:24px;serif;...}`、`.field input:focus`、`.field.err`、`.field input[type=datetime-local]` 与 `::-webkit-date-and-time-value`、`.row2`、`.pills/.pill/.pill.on`、`.sectlabel`、`.cta`、`.readout` 系列、`.center`、`.gatecard`、`.gate-item` 系列。起卦方式选择、时间起卦、数字起卦、报数起卦的输入框/胶囊选项/推演读数全部恢复原样式。
+- 面相三视图与起卦之前页的 v0.5.5 调整不受影响；版本号 `0.5.6`。
+- 新增守卫：`p0-build.test.ts` 新增「起卦表单基础样式守卫」，逐条断言表单输入/时间输入/pills/readout/三不占卡片规则存在，防止后续区间替换误删。
+
+### 验证
+- 无头 Chrome（430×932）：数字起卦 `#numA` 计算样式恢复为 `height 56px / font-size 24px / Noto Serif SC / border-radius 15px / card 背景`；时间起卦 `input[type=datetime-local]` 为 `height 48px / font-size 15px / appearance none / 宽度 394px（右缘 412 = 内容右缘）`；截图确认输入框、胶囊标签、读数样式已还原。
+- Vitest **16 个文件 191 项**通过；`npm run verify` 通过；`npm run build` 成功；入口 `index-*.js` gzip 74.69 KB、CSS gzip 8.13 KB。
+- CDP 回归：v0.5.0 35/35、v0.3.9 28/28、v0.3.6 19/19、v0.3.8 10/10。
+
 ## v0.5.5 — 2026-12-27
 
 主题：**「面相观察」三视图恢复常规屏标准字号与间距（不再一律压缩），与其它页面一致；仅矮屏启用紧凑排版；修复上一题按钮图标空白。**

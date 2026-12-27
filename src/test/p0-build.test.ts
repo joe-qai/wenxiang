@@ -123,6 +123,24 @@ describe('P0-AC-02 / AC-03 / SE-03 语义结构', () => {
     expect(css).toContain('.faceintro .pagehead{padding-top:6px}');
     expect(css).toContain('.quiznav .btn{height:46px}');
   });
+  it('起卦表单基础样式守卫（v0.5.6）：表单输入/时间输入/pills/readout/三不占卡片规则齐全，防止样式区间改动误删', () => {
+    const css = read('src/styles/app.css');
+    for (const rule of [
+      '.field{margin-bottom:14px}',
+      '.field input{width:100%;height:56px;border-radius:15px;border:1px solid var(--line);background:var(--card);font-size:24px;font-weight:700;padding:0 16px;color:var(--ink);font-family:var(--serif);outline:none;letter-spacing:.04em}',
+      '.field input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;',
+      '.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}',
+      '.pills{display:flex;flex-wrap:wrap;gap:8px}',
+      '.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 15px;font-size:13px;cursor:pointer;color:var(--ink);transition:all .15s ease;line-height:1.4}',
+      '.pill.on{background:var(--ink);color:#F6F1E7;border-color:var(--ink)}',
+      '.sectlabel{font-size:12px;color:var(--muted);letter-spacing:.08em;margin:22px 0 10px;',
+      '.cta{margin-top:24px}',
+      '.readout{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:4px 16px;margin-top:14px}',
+      '.gatecard{padding:6px 16px}',
+      '.gate-item{display:flex;gap:11px;align-items:flex-start;padding:12px 0;',
+      '.field input.matter{font-size:15px;font-weight:600;font-family:var(--sans);height:48px;letter-spacing:0}',
+    ]) expect(css).toContain(rule);
+  });
   it('关键视图以 h1 承载标题：首页 / 结果页 / 记录详情 / 问卷题组 / 关于页', () => {
     expect(app).toContain('<h1 className="bigname">问象</h1>');
     expect(app).toContain('<h1 className="hn">');
