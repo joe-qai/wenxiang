@@ -6,16 +6,25 @@
 
 - 线上地址（GitHub Pages）：<https://joe-qai.github.io/wenxiang/>
 - 技术栈：Vite 5 + React 18 + TypeScript + Zustand + vite-plugin-pwa（纯静态 SPA + PWA）
-- 当前版本：v0.2.0（引擎 `0.2.0`）
-- 测试：`npm test`（Vitest，40 项：梅花易数规则/报数/体用/时间起卦/六类文案/面相跳过/记录与回看/黄金样本）；CI 见 `.github/workflows/ci.yml`
+- 当前版本：v0.3.0（应用 `0.3.0`；引擎 `0.2.0` 算法口径未变）
+- 测试：`npm test`（Vitest，8 个文件 56 项：梅花易数规则/报数/体用/时间起卦/六类文案/面相跳过/记录与回看/黄金样本/公版爻辞与断语库/解码库按需加载/分享卡数据）；数据校验 `npm run verify`（`verify-yao-ci.mjs` + `check-sources.mjs` 来源引用闭包）；CI 见 `.github/workflows/ci.yml`
 
 ## 定位与边界
 
 - 仅作传统文化学习与自我复盘参考，**不构成**预测、医疗、投资、法律或心理建议；不宣称任何准确率，不做“化解 / 改运”类服务。
-- **不接 LLM、不上传照片、不调摄像头、无支付、零密钥**；v1 无账号体系，数据仅保存在这台设备的浏览器本地存储（`localStorage` key `wenxiang.v1`），可随时在「关于 → 删除我的数据」一键清空。
+- **不接 LLM、不上传照片、不调摄像头、无支付、零密钥**；v1 无账号体系，数据仅保存在这台设备的浏览器本地存储（`localStorage` key `wenxiang.v2`；只持久化记录、问卷进度、面相结果与已保存标记，**起卦草稿与所问之事不落盘**，可随时在「关于 → 删除我的数据」一键清空。
 - 「起卦之前」设“三不占”必经页：**无事不起卦、不信不起卦、心不诚不起卦**；须写下所问之事并勾选诚心确认后才能选择起卦方式，所问之事会带入起卦页、结果页与记录详情。
 - 首屏年龄提示面向 18 岁以上成年人；拒绝后可在本页内“返回，重新选择”，无需刷新。
 - v1 明确**不包含**风水、解梦、紫微斗数、中医望诊；后续版本再评估。
+
+## 本轮（v0.3.0）做了什么
+
+- **修复「所问之事被缓存」**：`partialize` 收窄为 `records / quiz / faceResult / savedCast`；`cast` 草稿（所问之事、话题、报数/数字输入、诚心确认、结果）整体不再写入 `localStorage`。
+- **公版爻辞 + 断语库**：`src/data/yao-ci.json`（64 卦 × 6 爻 = 384 条爻辞 + 64 条卦辞，公版《周易》，维基文库底本）经 `src/data/yao.ts` 访问；`src/data/reading-library.json`（64 卦 × 5 体用 × 6 话题 = 1920 条）由 `scripts/gen-reading-lib.mjs` 生成；结果页可展开动爻爻辞原文，体用关系带中性色标标签。
+- **分享**：`index.html` 使用 `property="og:*"` 元信息 + 1200×630 的 `public/og-cover.png`（`scripts/gen-og-cover.py` 生成）；卦象结果页新增「生成分享卡」（E5 / P1-B）：纯本地 Canvas 绘制 900×1200 分享图（卦名 + 体用 + 一句中性提示 + 问象标识 + 免责声明），可保存 PNG，支持 `navigator.share` 系统分享降级；**不含所问之事、不上传、不生成短链**。
+- **无障碍**：弹层 `role="dialog"` + `aria-modal` + `aria-labelledby/describedby`、初始聚焦、Tab 焦点陷阱、Esc 关闭（年龄门除外）、关闭后焦点归还；记录项支持 Enter/Space 激活；toast `role="status" aria-live="polite"`；`:focus-visible` 可见焦点环（鼠标/触摸不打扰）；`prefers-reduced-motion` 关闭动效；「跳到主要内容」skip link；`forced-colors` 适配。
+- **来源与出处**：`src/data/sources.ts` 登记 4 类来源（`zhouyi.yao` 古籍原文、`wenxiang.advice.v1` 断语库、`wenxiang.face.v1` 面相规则、`wenxiang.engine.v1` 算法规则），结果页/记录详情标注出处，关于页列出来源表；`scripts/check-sources.mjs` 校验数据与代码中的 `sourceId` 全部命中登记表（无未登记、无悬空登记），已接入 `npm run verify` 与 CI。
+- **性能**：断语库改为按需动态加载（独立 chunk `reading-library-*.js` ≈ 285 KB，首屏入口 JS 从 753 KB 降到 ≈ 231 KB）；首屏不请求断语库，进入结果页后加载并触发重渲染。
 
 ## 本地开发
 
@@ -53,7 +62,20 @@ src/
   state/store.ts     # Zustand + persist（记录/问卷/起卦/引导状态）
   state/ui.ts        # toast / 弹层 / 年龄提示状态
   styles/app.css     # 宣纸 + 黛墨 + 朱砂主题样式
-public/              # favicon.svg 与 PWA 图标（pwa-192/512/maskable）
+  data/yao-ci.json   # 公版《周易》64 卦爻辞 + 卦辞（384 + 64）
+  data/yao.ts        # 爻辞访问层（yaoAt / yaoTitle / yaoText / yaoCiOf）
+  data/reading-library.json  # 断语库 1920 条（按需动态加载）
+  data/sources.ts    # 来源登记表（sourceId 唯一登记处）
+  share/shareCard.ts # E5 分享卡：纯本地 Canvas 绘制 + 分享文案
+  version.ts         # 应用版本常量
+scripts/
+  fetch-zhouyi.mjs   # 维基文库拉取 + 清理 + 繁转简 → yao-ci.json
+  verify-yao-ci.mjs  # 爻辞完整性校验
+  gen-reading-lib.mjs# 生成断语库 JSON
+  check-sources.mjs  # sourceId 引用闭包校验（CI）
+  gen-og-cover.py    # 生成 public/og-cover.png（Pillow）
+  push-github.mjs    # GitHub API 推送脚本
+public/              # favicon.svg、og-cover.png（1200×630）与 PWA 图标（pwa-192/512/maskable）
 ```
 
 ## 合规口径

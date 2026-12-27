@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { YAO_DB, yaoAt, yaoOf, yaoTitle, yaoText, guaCiOf } from '../data/yao';
-import { READING_LIB, lookupReading, readingsOf } from '../data/reading-lib';
+import { getReadingLib, lookupReading, readingsOf, setReadingLibForTest } from '../data/reading-lib';
+import RAW_LIB from '../data/reading-library.json';
+const READING_LIB = RAW_LIB as import('../data/reading-lib').ReadingEntry[];
+
+// 断语库改为动态加载：测试里显式注入数据（真实浏览器由结果页挂载后 loadReadingLib() 加载）
+import { beforeAll } from 'vitest';
+beforeAll(() => { setReadingLibForTest(READING_LIB); });
 
 const RELS = ['比和', '体克用', '用生体', '体生用', '用克体'];
 const TOPICS = ['工作', '生活', '感情', '学习', '人际沟通', '其它'];
@@ -65,3 +71,21 @@ describe('断语库 64 卦 × 5 体用 × 6 话题 = 1920 条', () => {
     expect(lookupReading(999, '比和', '工作')).toBeUndefined();
   });
 });
+
+describe('断语库动态加载（性能）', () => {
+  it('未加载时同步读取为空；loadReadingLib 之后可查且返回缓存', async () => {
+    setReadingLibForTest(null);
+    expect(getReadingLib()).toEqual([]);
+    expect(lookupReading(1, '比和', '工作')).toBeUndefined();
+    const p1 = loadLib();
+    const p2 = loadLib();
+    expect(p1).toBe(p2);
+    const lib = await p1;
+    expect(lib).toHaveLength(1920);
+    expect(getReadingLib()).toBe(lib);
+    expect(lookupReading(1, '比和', '工作')?.relText).toBeTruthy();
+    setReadingLibForTest(READING_LIB);
+  });
+});
+
+import { loadReadingLib as loadLib } from '../data/reading-lib';

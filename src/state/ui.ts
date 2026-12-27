@@ -5,6 +5,7 @@ export type ModalState =
   | { kind: 'delete'; recId: string }
   | { kind: 'clear' }
   | { kind: 'wipe' }
+  | { kind: 'share' }
   | null;
 
 interface UIState {

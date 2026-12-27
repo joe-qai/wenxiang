@@ -189,17 +189,14 @@ export const useStore = create<State>()(
       // 视图、年龄确认、所问之事(matter)、诚心确认(castGateAck)、结果(result) 都不持久化
       // 用户反馈：起卦前"所问之事"被缓存成"永远是这件事"不合理 → 每次都要重填
       partialize: (s) => {
-        const castClean = {
-          ...s.cast,
-          matter: '',
-          result: null
-        } as unknown as CastDraft;
+        // 当前起卦草稿（含所问之事、所选话题、三种方式各自的输入）一律不持久化：
+        // 每次起卦都重新填写，不把上一次的输入残留在本机存储里。
+        // 仅保留「业务数据」——记录、问卷进度、面相结果、已保存标记，以及记录里的卦象与解读。
         return {
           records: s.records,
           quiz: s.quiz,
-          cast: castClean,
           faceResult: s.faceResult,
-          savedCast: s.savedCast
+          savedCast: s.savedCast,
         };
       }
     }

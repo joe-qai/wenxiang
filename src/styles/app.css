@@ -337,3 +337,52 @@
   .textarea-note{width:100%;margin-top:12px;border:1px solid var(--line);border-radius:12px;background:#FFFDF8;min-height:64px;padding:10px 12px;font-family:inherit;font-size:13px;color:var(--ink);resize:none;outline:none;line-height:1.6}
   .textarea-note:focus{border-color:var(--ink)}
   .rec-detail-matter{margin-top:10px}
+
+  /* ===== 无障碍：跳到主内容 ===== */
+  .skip{position:absolute;left:12px;top:-60px;z-index:200;background:var(--ink);color:var(--paper);font-size:13px;padding:10px 14px;border-radius:10px;text-decoration:none;transition:top .15s ease}
+  .skip:focus{top:12px;outline:2px solid var(--cinnabar);outline-offset:2px}
+
+  /* ===== 无障碍：键盘焦点可见（:focus-visible 不打扰鼠标/触摸） ===== */
+  :focus{outline:none}
+  :focus-visible{outline:2.5px solid #2F6D8F;outline-offset:2px;border-radius:6px}
+  .btn:focus-visible,.entry:focus-visible,.opt:focus-visible,.rec:focus-visible,.sheetopt:focus-visible,.pill:focus-visible,.topbar .back:focus-visible,.tab:focus-visible,.gno:focus-visible,.linkbtn:focus-visible,.srcbtn:focus-visible{outline:2.5px solid #2F6D8F;outline-offset:2px}
+  .field input:focus-visible,.textarea-note:focus-visible,input:focus-visible,textarea:focus-visible{outline:2.5px solid #2F6D8F;outline-offset:1px;border-color:var(--ink)}
+  details.fold summary:focus-visible{outline:2.5px solid #2F6D8F;outline-offset:-2px;border-radius:10px}
+  #modal .sheet:focus-visible,#gate:focus-visible,main:focus-visible{outline:none}
+  @media (forced-colors: active){
+    :focus-visible{outline:3px solid Highlight}
+    .btn,.entry,.opt,.rec,.sheetopt,.pill{border:1px solid ButtonText}
+  }
+
+  /* ===== 无障碍：尊重「减少动态效果」 ===== */
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
+    #toast{transition:none}
+    #modal .sheet,#modal .backdrop,.fadein,.viewfade{animation:none}
+    .btn:active,.entry:active{transform:none}
+  }
+
+  /* ===== 出处标注（结果页 / 记录详情） ===== */
+  .srcline{font-size:11px;color:var(--muted);line-height:1.7;margin-top:12px}
+  .srcline code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;background:var(--paper2);border-radius:5px;padding:1px 5px;color:#4B4A43}
+
+  /* ===== 关于页：来源登记 ===== */
+  .srclist{display:flex;flex-direction:column;gap:10px}
+  .srcitem{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 13px}
+  .srcitem .srctop{display:flex;align-items:center;gap:8px;justify-content:space-between}
+  .srcitem .srctop code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;color:var(--muted)}
+  .srcitem .srckind{font-size:10.5px;font-weight:600;letter-spacing:.06em;border-radius:999px;padding:2px 9px;border:1px solid var(--line);color:var(--muted);background:var(--paper)}
+  .srcitem .srckind.classic{color:#7A3B12;border-color:#E4CDB2;background:#F6EAD9}
+  .srcitem .srckind.orig{color:var(--indigo);border-color:#C9D6D4;background:#EDF3F2}
+  .srcitem .srckind.rule{color:var(--green);border-color:#C4D8CE;background:#EDF4F0}
+  .srcitem .srctitle{font-family:var(--serif);font-size:14px;font-weight:700;margin-top:7px;line-height:1.5}
+  .srcitem .srcmeta{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.6;word-break:break-all}
+  .srcitem .srcmeta a{color:var(--indigo)}
+  .srcitem .srcnote2{font-size:12px;color:#444B4D;line-height:1.7;margin-top:5px}
+
+  /* ===== 分享卡面板（底部弹层内的预览与按钮） ===== */
+  #modal .sheet.share{max-height:92%;overflow-y:auto}
+  #modal .shareprev{margin-top:14px;display:flex;justify-content:center}
+  #modal .shareprev img{width:auto;max-width:74%;max-height:52vh;border-radius:14px;border:1px solid var(--line);box-shadow:0 10px 30px rgba(30,43,44,.16);display:block;background:#F5EFE1}
+  #modal .sharewait{width:74%;min-height:210px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12.5px;color:var(--muted);border:1px dashed var(--line);border-radius:14px;padding:16px;line-height:1.7}
+  #modal .sheet.share .btnrow{margin-top:12px}

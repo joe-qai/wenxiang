@@ -97,14 +97,17 @@ describe('记录与回看状态', () => {
     const s = useStore.getState();
     s.addCastRecord(rec('probe', null));
     s.setMatter('我要问的事');
+    s.setTopic('感情');
+    s.setCastNum(0, 12);
     s.setCastGateAck(true);
     const raw = localStorage.getItem('wenxiang.v2');
     expect(raw).toBeTruthy();
     const envelope = JSON.parse(String(raw));
     const parsed = envelope.state ?? envelope;
-    expect(parsed.cast?.matter ?? '').toBe('');
-    expect(parsed.castGateAck ?? false).toBe(false);
-    expect(parsed.cast?.result ?? null).toBeNull();
+    // 起卦草稿整体不再持久化（所问 / 话题 / 输入 / 诚心确认 / 结果 都不落盘）
+    expect(parsed.cast).toBeUndefined();
+    expect(parsed.castGateAck).toBeUndefined();
+    expect(JSON.stringify(parsed)).not.toContain('我要问的事');
     // 业务字段仍在
     expect(Array.isArray(parsed.records)).toBe(true);
     expect(parsed.records.map((r: { id: string }) => r.id)).toContain('probe');

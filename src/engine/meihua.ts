@@ -1,4 +1,7 @@
 // 确定性梅花易数引擎（时间 / 报数 / 数字起卦 · 本互变 · 体用五类 · 可复核 trace）
+import { SOURCES } from '../data/sources';
+/** 梅花易数推演规则的来源登记 id（见 data/sources.ts）。 */
+export const ENGINE_SOURCE_ID = SOURCES.engine.id;
 export interface Tri { n: string; s: string; nat: string; wy: string; lines: number[] }
 export interface HexInfo { no: number; name: string; guaCi: string; gist: string }
 export interface HexFull extends HexInfo { upper: number; lower: number; lines: number[] }

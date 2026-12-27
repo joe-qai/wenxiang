@@ -1,6 +1,8 @@
 // 断语与复盘提示（原创 · 中性 · 规则层）：五类体用关系 × 六类问事
 import type { CastResult } from '../engine/meihua';
-import { READING_LIB } from './reading-lib';
+import { lookupReading } from './reading-lib';
+import { SOURCES } from './sources';
+import { ENGINE_VERSION } from '../engine/meihua';
 
 /* 六类问事：工作 / 生活 / 感情 / 学习 / 人际沟通 / 其它 */
 export const TOPICS = ['工作','生活','感情','学习','人际沟通','其它'];
@@ -53,20 +55,39 @@ export const ADVICE: Record<string, string[]> = {
   '体生用':['先确认这份投入是不是你愿意的。','设一个止损或观察的时间点。','照顾好自己，再去照顾事情。'],
   '用克体':['这几天少做重大决定，先观察。','把压力说清楚：具体卡在哪一步？','找一个能给你不同视角的人聊聊。']
 };
-export interface Reading { rel: string; p0: string; points: string[]; hash: number; topic: string }
+/** 体用五类关系的「中性色标标签」：只描述力气对比，不判吉凶（原始 P0-5/设计规格 E4 要求） */
+export const REL_TAG: Record<string, string> = {
+  '比和': '同气 · 节奏相近',
+  '体克用': '主导 · 尚需用力',
+  '用生体': '外力 · 可借势',
+  '体生用': '投入 · 先耕耘',
+  '用克体': '承压 · 宜守缓行',
+};
+export interface Reading { rel: string; p0: string; points: string[]; hash: number; topic: string; sourceId?: string; advice?: string; gist?: string }
 export function buildReading(cast: CastResult, topic?: string): Reading {
   const rel = cast.tiYong.rel;
   const b = cast.ben;
   const tp = (topic && REL_TEXT[rel][topic]) ? topic : '其它';
   const p0 = REL_TEXT[rel][tp];
   const hash = (b.no * 7 + cast.moving * 3 + (TOPICS.indexOf(tp)+1)) % 3;
-  // 断语库（64 卦 × 5 体用 × 6 话题 = 1920 条）：与 p0 同源同义，额外带上「卦专属一句」
-  const hit = READING_LIB.find((e) => e.no === b.no && e.rel === rel && e.topic === tp);
+  // 断语库（64 卦 × 5 体用 × 6 话题 = 1920 条）按需动态加载：
+  // 已加载时取库中同键条目（与 p0 同源同义，并带来源 id）；未加载时回退到本卦自带的主题句（同一句话）。
+  // 来源 id 记录在 Reading 上，供结果页/分享卡标注出处；断语库 sourceId 见 SOURCES.advice.id。
+  const hit = lookupReading(b.no, rel, tp);
   const gistLine = hit ? `本卦「${b.name}」：${hit.gist}` : `本卦「${b.name}」：${b.gist}`;
+  const adviceText = ADVICE[rel][hash];
+  const readingSourceId = hit ? hit.sourceId : SOURCES.advice.id;
   const points = [
     gistLine,
     `${cast.tiYong.rel}（体${cast.tiYong.tiName}${cast.tiYong.tiWx} / 用${cast.tiYong.yongName}${cast.tiYong.yongWx}）：${p0}`,
-    `可以试着做：${ADVICE[rel][hash]}`
+    `可以试着做：${adviceText}`
   ];
-  return {rel, p0, points, hash, topic:tp};
+  return {rel, p0, points, hash, topic:tp, sourceId: readingSourceId, advice: adviceText, gist: hit ? hit.gist : b.gist};
 }
+
+/** buildReading 自身输出的来源引用闭包（供 scripts/check-sources.mjs 与测试核对：每条解读都能追溯到 sources.ts 登记项）。 */
+export const READING_SOURCES = {
+  advice: SOURCES.advice.id,
+  engine: SOURCES.engine.id,
+} as const satisfies Record<string, string>;
+export const READING_ENGINE_VERSION: string = ENGINE_VERSION;

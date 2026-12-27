@@ -1,4 +1,7 @@
 // 面相观察：固定 15 题（原创题干）+ 规则条目（原创白话转述，非古籍原文）
+import { SOURCES } from './sources';
+/** 面相题目与规则条目的来源登记 id（见 data/sources.ts）。 */
+export const FACE_SOURCE_ID = SOURCES.face.id;
 export interface FaceQuestion { k: string; dim: string; q: string; o: string[] }
 export interface FaceRule { id: string; text: string; src: string; advice: string }
 

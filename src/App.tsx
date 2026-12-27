@@ -1,23 +1,50 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { useStore, countDue, type RecordItem } from './state/store';
 import { useUI, toast, openModal } from './state/ui';
 import { castByTime, castByNumbers, TRI, ENGINE_VERSION } from './engine/meihua';
-import { buildReading, TOPICS } from './data/reading';
+import { buildReading, REL_TAG, TOPICS } from './data/reading';
+import { loadReadingLib, getReadingLib } from './data/reading-lib';
+import { SOURCES, SOURCE_LIST } from './data/sources';
 import { QUESTIONS, SKIP_LABEL } from './data/face';
 import { computeFace, faceCounts } from './engine/face';
 import { yaoText, yaoTitle, YAO_SOURCE } from './data/yao';
 import { IC } from './ui/icons';
+import { APP_VERSION } from './version';
+import {
+  shareCardDataFromCast, buildShareText, shareCardFilename, drawShareCard, SHARE_URL,
+  SHARE_DISCLAIMER, SHARE_CARD_W, SHARE_CARD_H, type ShareCardData,
+} from './share/shareCard';
 
 type ViewName = ReturnType<typeof useStore.getState>['view'];
 
-// 体用五类关系的「中性色标标签」：只描述力气对比，不判吉凶（原始 P0-5/设计规格 E4 要求）
-const REL_TAG: Record<string, string> = {
-  '比和': '同气 · 节奏相近',
-  '体克用': '主导 · 尚需用力',
-  '用生体': '外力 · 可借势',
-  '体生用': '投入 · 先耕耘',
-  '用克体': '承压 · 宜守缓行',
-};
+/* ============ 无障碍：弹层焦点管理 ============ */
+const FOCUSABLE = 'button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+/** 键盘可达的「可点击卡片」：Enter / Space 激活（Space 阻止页面滚动）。 */
+function onCardKey(fn: () => void) {
+  return (e: ReactKeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); }
+  };
+}
+
+/** 断语库按需加载状态：加载完成后自动重渲染，使结果页显示完整断语库。 */
+let libReady = false;
+const libSubs = new Set<() => void>();
+function ensureReadingLib() {
+  if (libReady) return;
+  void loadReadingLib().then(() => { libReady = true; libSubs.forEach((f) => f()); }).catch(() => { /* 回退到卦辞主题句 */ });
+}
+function subscribeLib(cb: () => void) { libSubs.add(cb); return () => { libSubs.delete(cb); }; }
+function useReadingLib() {
+  return useSyncExternalStore(subscribeLib, () => getReadingLib(), () => getReadingLib());
+}
+
+/** 下载图片数据 URL（a[download]）；失败时提示用户长按保存。 */
+function downloadDataUrl(url: string, name: string) {
+  const a = document.createElement('a');
+  a.href = url; a.download = name; a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove();
+}
 
 const go = (v: ViewName) => useStore.getState().setView(v);
 
@@ -71,7 +98,8 @@ export default function App() {
 
   return (
     <div id="phone">
-      <header className="topbar">
+      <a className="skip" href="#view">跳到主要内容</a>
+      <header className="topbar" role="banner">
         {isMain ? (
           <>
             <div className="side">{view === 'home' ? <span className="seal sm">象</span> : null}</div>
@@ -86,11 +114,11 @@ export default function App() {
           </>
         )}
       </header>
-      <main id="view" key={view} className="fadein">
+      <main id="view" key={view} className="fadein" tabIndex={-1} aria-label="主要内容">
         <ViewSwitch view={view} />
       </main>
       {isMain ? (
-        <nav className="tabbar">
+        <nav className="tabbar" aria-label="主导航">
           {TABS.map((t) => (
             <button type="button" key={t.id} className={`tab ${tab === t.id ? 'on' : ''}`} aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
               <span dangerouslySetInnerHTML={{ __html: t.icon }} /><span>{t.label}</span>
@@ -124,17 +152,54 @@ function ViewSwitch({ view }: { view: ViewName }) {
   }
 }
 
+/* ============ 无障碍：弹层焦点管理（dialog 语义 + 初始聚焦 + 焦点陷阱 + Esc + 焦点归还） ============ */
+function useDialog<T extends HTMLElement>(open: boolean, onClose: () => void, resetKey?: unknown) {
+  const ref = useRef<T>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useLayoutEffect(() => {
+    if (!open) return;
+    const prev = document.activeElement as HTMLElement | null;
+    const root = ref.current;
+    const items = () => {
+      const el = ref.current;
+      if (!el) return [] as HTMLElement[];
+      return Array.from(el.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((x) => x.getClientRects().length > 0);
+    };
+    const first = items()[0];
+    (first ?? root)?.focus?.();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); closeRef.current(); return; }
+      if (e.key !== 'Tab') return;
+      const list = items();
+      if (!list.length) { e.preventDefault(); root?.focus?.(); return; }
+      const firstEl = list[0], lastEl = list[list.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      if (e.shiftKey && (active === firstEl || active === root || !active || !list.includes(active as HTMLElement))) { e.preventDefault(); lastEl.focus(); }
+      else if (!e.shiftKey && (active === lastEl || !list.includes(active as HTMLElement))) { e.preventDefault(); firstEl.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      if (prev && typeof prev.focus === 'function' && document.contains(prev)) prev.focus();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, resetKey]);
+  return ref;
+}
+
 /* ============ 年龄提示（首次进入） ============ */
 function GateGate() {
   const { gateOpen, gateDenied, acceptGate, denyGate, backFromDeny } = useUI();
   const setAgeAck = useStore((s) => s.setAgeAck);
+  const ref = useDialog<HTMLDivElement>(gateOpen, () => { /* 年龄提示必须二选一，不允许 Esc 跳过 */ }, gateDenied ? 'denied' : 'main');
   if (!gateOpen) return null;
   return (
-    <div id="gate" className={`open ${gateDenied ? 'denied' : ''}`}>
+    <div id="gate" className={`open ${gateDenied ? 'denied' : ''}`} ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-desc">
       <div className="gmain">
-        <div className="gseal seal">象</div>
-        <h2>问象</h2>
-        <div className="gtxt">本工具面向 <b>18 岁以上成年人</b>，内容为传统文化（《周易》与相术文献）的学习与自我复盘，不含预测、咨询或医疗建议。</div>
+        <div className="gseal seal" aria-hidden="true">象</div>
+        <h2 id="gate-title">问象</h2>
+        <div className="gtxt" id="gate-desc">本工具面向 <b>18 岁以上成年人</b>，内容为传统文化（《周易》与相术文献）的学习与自我复盘，不含预测、咨询或医疗建议。</div>
         <div className="gbtns">
           <button type="button" className="btn primary" onClick={() => { setAgeAck(true); acceptGate(); }}>我已满 18 岁，进入</button>
           <div className="btnrow" style={{ justifyContent: 'center', marginTop: 12 }}>
@@ -143,7 +208,7 @@ function GateGate() {
         </div>
       </div>
       <div className="gdeny">
-        <div className="gseal seal">象</div>
+        <div className="gseal seal" aria-hidden="true">象</div>
         <h2>没关系</h2>
         <div className="gtxt">本工具面向 <b>18 岁以上成年人</b>设计。如你是未成年人，请由家长或老师陪同，在适合你的学习渠道了解传统文化。页面已停止，不会记录任何内容。</div>
         <div className="gbtns"><button type="button" className="btn primary" onClick={backFromDeny}>返回，重新选择</button></div>
@@ -163,25 +228,113 @@ function Toast() {
     const t = window.setTimeout(() => setShow(false), 2100);
     return () => window.clearTimeout(t);
   }, [toastState]);
-  return <div id="toast" className={show ? 'show' : ''}>{toastState?.msg || ''}</div>;
+  // role=status + aria-live：读屏器在提示出现时礼貌播报；视觉上用透明度显现，读屏始终可读。
+  return <div id="toast" className={show ? 'show' : ''} role="status" aria-live="polite" aria-atomic="true">{toastState?.msg || ''}</div>;
+}
+
+function dataUrlToFile(url: string, name: string): File {
+  const [head, body] = url.split(',');
+  const mime = (head.match(/data:([^;]+);/) || [])[1] || 'image/png';
+  const bin = atob(body || '');
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new File([arr], name, { type: mime });
+}
+
+/** 结果页点击「生成分享卡」后弹出的预览与保存/系统分享面板（纯本地 Canvas，不上传）。 */
+function SharePanel() {
+  const c = useStore((s) => s.cast.result);
+  const { closeModal } = useUI();
+  const [imgUrl, setImgUrl] = useState<string | null>(null);
+  const [data, setData] = useState<ShareCardData | null>(null);
+  const [canNative, setCanNative] = useState(false);
+  const [fail, setFail] = useState(false);
+  const saveRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (imgUrl) saveRef.current?.focus(); }, [imgUrl]);
+
+  useEffect(() => {
+    if (!c) { setFail(true); return; }
+    try {
+      const d = shareCardDataFromCast(c);
+      const canvas = document.createElement('canvas');
+      canvas.width = SHARE_CARD_W; canvas.height = SHARE_CARD_H;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('canvas 2d unavailable');
+      drawShareCard(ctx, d);
+      const url = canvas.toDataURL('image/png');
+      setData(d); setImgUrl(url);
+      try {
+        const file = dataUrlToFile(url, shareCardFilename(d));
+        setCanNative(typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (typeof navigator.canShare === 'function' ? navigator.canShare({ files: [file] }) : false));
+      } catch { setCanNative(false); }
+    } catch { setFail(true); }
+  }, [c]);
+
+  const onDownload = () => {
+    if (!imgUrl || !data) return;
+    try { downloadDataUrl(imgUrl, shareCardFilename(data)); toast('已保存分享图（仅本机生成，未上传）'); }
+    catch { toast('保存失败，可长按预览图另存'); }
+  };
+  const onNative = async () => {
+    if (!imgUrl || !data) return;
+    try {
+      const file = dataUrlToFile(imgUrl, shareCardFilename(data));
+      const payload: ShareData = { title: '问象 · 卦象分享', text: buildShareText(data), url: SHARE_URL, files: [file] };
+      if (typeof navigator.canShare === 'function' && !navigator.canShare(payload)) { delete payload.files; }
+      await navigator.share(payload);
+    } catch (e) {
+      const err = e as { name?: string };
+      if (err && err.name === 'AbortError') return; // 用户取消不算失败
+      toast('系统分享不可用，已改为下载分享图');
+      onDownload();
+    }
+  };
+
+  return (
+    <>
+      <h3 id="modal-title">分享这一卦</h3>
+      <p className="msub" id="modal-desc">分享图只含卦象、一句中性提示与免责声明；<b>不含</b>你写下的所问之事与个人记录。图片在本机生成，不上传、不生成短链。</p>
+      <div className="shareprev">
+        {imgUrl ? <img src={imgUrl} alt={`分享卡预览：${data?.benName || ''} 第 ${data?.no || ''} 卦，${data?.rel || ''}`} /> : null}
+        {!imgUrl && !fail ? <div className="sharewait">正在本机生成分享卡…</div> : null}
+        {fail ? <div className="sharewait">当前浏览器无法生成分享图，可直接使用下方文字分享。</div> : null}
+      </div>
+      <div className="btnrow">
+        <button type="button" className="btn primary" ref={saveRef} disabled={!imgUrl} onClick={onDownload}>保存分享图</button>
+        {canNative ? <button type="button" className="btn ghost" onClick={onNative}>系统分享…</button> : null}
+      </div>
+      <div className="btnrow"><button type="button" className="btn ghost" onClick={closeModal}>关闭</button></div>
+      <p className="tiny muted" style={{ textAlign: 'center', marginTop: 10 }}>{SHARE_DISCLAIMER} · 长按预览图也可保存</p>
+    </>
+  );
 }
 
 function Modals() {
   const { modal, closeModal } = useUI();
   const records = useStore((s) => s.records);
   const s = useStore.getState();
+  const ref = useDialog<HTMLDivElement>(!!modal, closeModal, modal?.kind || 'none');
   if (!modal) return <div id="modal" />;
   const recId = 'recId' in modal ? modal.recId : null;
   const rec = recId ? records.find((r) => r.id === recId) : null;
   return (
     <div id="modal" className="open">
-      <div className="backdrop" onClick={closeModal} />
-      <div className="sheet">
-        <div className="grab" />
+      <div className="backdrop" onClick={closeModal} aria-hidden="true" />
+      <div
+        className={`sheet ${modal.kind === 'share' ? 'share' : ''}`}
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+        aria-describedby="modal-desc"
+        tabIndex={-1}
+      >
+        <div className="grab" aria-hidden="true" />
+        {modal.kind === 'share' ? <SharePanel /> : null}
         {modal.kind === 'due' && rec ? (
           <>
-            <h3>什么时候回看这条记录？</h3>
-            <p className="msub">到期后会在首页提醒你；只在本地留一个日期，不发通知。</p>
+            <h3 id="modal-title">什么时候回看这条记录？</h3>
+            <p className="msub" id="modal-desc">到期后会在首页提醒你；只在本地留一个日期，不发通知。</p>
             <div className="sheetopts">
               <button type="button" className="sheetopt" onClick={() => { s.setDue(rec.id, 7); closeModal(); toast('已设置 7 天后回看'); }} aria-label="设置 7 天后回看"><div><b>7 天后</b><br /><span>短期的一个节律，看看变化</span></div><span aria-hidden="true">→</span></button>
               <button type="button" className="sheetopt" onClick={() => { s.setDue(rec.id, 30); closeModal(); toast('已设置 30 天后回看'); }} aria-label="设置 30 天后回看"><div><b>30 天后</b><br /><span>中期的回看，适合工作与关系</span></div><span aria-hidden="true">→</span></button>
@@ -191,22 +344,22 @@ function Modals() {
         ) : null}
         {modal.kind === 'delete' && recId ? (
           <>
-            <div className="confirm-t">删除这条记录？</div>
-            <div className="confirm-d">删除后无法恢复；只影响本机这一条。</div>
+            <div className="confirm-t" id="modal-title">删除这条记录？</div>
+            <div className="confirm-d" id="modal-desc">删除后无法恢复；只影响本机这一条。</div>
             <div className="btnrow"><button type="button" className="btn ghost" onClick={closeModal}>取消</button><button type="button" className="btn cinnabar" onClick={() => { s.deleteRecord(recId); closeModal(); toast('已删除这一条'); }}>删除</button></div>
           </>
         ) : null}
         {modal.kind === 'clear' ? (
           <>
-            <div className="confirm-t">清除全部记录？</div>
-            <div className="confirm-d">将删除本机上全部 {records.length} 条记录，无法恢复。</div>
+            <div className="confirm-t" id="modal-title">清除全部记录？</div>
+            <div className="confirm-d" id="modal-desc">将删除本机上全部 {records.length} 条记录，无法恢复。</div>
             <div className="btnrow"><button type="button" className="btn ghost" onClick={closeModal}>取消</button><button type="button" className="btn cinnabar" onClick={() => { s.clearRecords(); closeModal(); toast('已清除本机全部记录'); }}>清除全部</button></div>
           </>
         ) : null}
         {modal.kind === 'wipe' ? (
           <>
-            <div className="confirm-t">删除我的数据？</div>
-            <div className="confirm-d">将清空本机上全部记录（当前 {records.length} 条）以及引导状态，无法恢复。</div>
+            <div className="confirm-t" id="modal-title">删除我的数据？</div>
+            <div className="confirm-d" id="modal-desc">将清空本机上全部记录（当前 {records.length} 条）以及引导状态，无法恢复。</div>
             <div className="btnrow"><button type="button" className="btn ghost" onClick={closeModal}>取消</button><button type="button" className="btn cinnabar" onClick={() => { s.resetAll(); try { sessionStorage.removeItem('wenxiang.ageAck'); } catch { /* ignore */ } closeModal(); toast('已清除本机全部记录'); }}>确认删除</button></div>
           </>
         ) : null}
@@ -598,6 +751,8 @@ function VHexResult() {
   const cast = useStore((s) => s.cast);
   const savedCast = useStore((s) => s.savedCast);
   const { addCastRecord, setSavedCast } = useStore.getState();
+  useReadingLib();
+  useEffect(() => { ensureReadingLib(); }, []);
   const c = cast.result;
   if (!c) return <div className="empty"><b>还没有卦象</b><div className="btnrow" style={{ justifyContent: 'center' }}><button type="button" className="btn primary" onClick={() => go('castPick')}>去起一卦</button></div></div>;
   const rd = buildReading(c, c.topic || '工作');
@@ -634,6 +789,7 @@ function VHexResult() {
       <div className="sec">
         <div className="sh"><span className="no">01</span><h3>给你的复盘提示</h3><span className="line" /></div>
         <ul className="points">{rd.points.map((p, k) => <li key={k}><span className="bull" /><span>{p}</span></li>)}</ul>
+        <p className="srcline">出处 · 原创中性提示 <code>{rd.sourceId || SOURCES.advice.id}</code>（非古籍原文）；卦辞与爻辞为公版《周易》原文 <code>{SOURCES.yao.id}</code></p>
         <div className="glosstip"><b>怎么读：</b>本卦像“事情的起手式”，互卦像“过程中的内里”，变卦像“变化的去向”；体用关系说的是“自己”与“眼下这件事”的力气对比。</div>
       </div>
       <div className="sec">
@@ -656,6 +812,12 @@ function VHexResult() {
         <button type="button" className="btn ghost" onClick={saveCast}>记入我的记录</button>
         <button type="button" className="btn primary" onClick={() => go('castGate')}>再起一卦</button>
       </div>
+      <div className="btnrow" style={{ marginTop: 10 }}>
+        <button type="button" className="btn soft" onClick={() => openModal({ kind: 'share' })} aria-label="生成分享卡（仅本机，不含所问之事）">
+          <span style={{ width: 18, height: 18, display: 'inline-block' }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: IC.share }} />生成分享卡
+        </button>
+      </div>
+      <p className="tiny muted" style={{ textAlign: 'center', marginTop: 8 }}>分享卡在本机生成：只含卦名、一句中性提示与免责声明，不含所问之事，不上传。</p>
     </>
   );
 }
@@ -680,7 +842,7 @@ function VRecords() {
             const dueNow = r.due && r.due <= now && !r.feedback;
             const dueSoon = r.due && r.due > now;
             return (
-              <div key={r.id} className={`rec ${dueNow ? 'due' : ''}`} onClick={() => openRec(r.id)} role="button" tabIndex={0}>
+              <div key={r.id} className={`rec ${dueNow ? 'due' : ''}`} onClick={() => openRec(r.id)} onKeyDown={onCardKey(() => openRec(r.id))} role="button" tabIndex={0} aria-label={`打开记录：${r.type === '卦象' ? r.title : '面相观察'}，${fmtTs(r.ts)}，${r.summary}${r.feedback ? `，已回填 ${r.feedback}` : ''}`}>
                 <div className="rtop"><span className={`rkind ${r.type === '面相' ? 'face' : 'hex'}`}>{r.type}</span><span className="rdate">{fmtTs(r.ts)}</span></div>
                 <div className="rtitle">{r.type === '卦象' ? r.title : '面相观察'}</div>
                 <div className="rsum">{r.summary}</div>
@@ -707,6 +869,8 @@ function VRecords() {
 function VRecordDetail() {
   const records = useStore((s) => s.records);
   const currentRec = useStore((s) => s.currentRec);
+  useReadingLib();
+  useEffect(() => { ensureReadingLib(); }, []);
   const { setFeedback, setFeedbackNote } = useStore.getState();
   const r = records.find((x) => x.id === currentRec);
   const [note, setNote] = useState(r?.feedbackNote || '');
@@ -725,7 +889,8 @@ function VRecordDetail() {
           </div>
           {r.cast.matter ? <div className="card" style={{ padding: '11px 14px', marginTop: 10 }}><span className="tiny muted">当时所问 · </span><b style={{ fontFamily: 'var(--serif)', fontSize: 14 }}>{r.cast.matter}</b></div> : null}
           <div className="relcard"><div className="lab">体用关系 · 本卦</div><div className="rel">{r.cast.tiYong.rel}<small>体 {r.cast.tiYong.tiName}{r.cast.tiYong.tiWx} · 用 {r.cast.tiYong.yongName}{r.cast.tiYong.yongWx}</small></div><div className="onedesc">{r.reading.p0}</div><div className="reltags"><span className="reltag">{REL_TAG[r.cast.tiYong.rel] || '关系标签'}</span></div><div className="rope" /><div className="rope2" /></div>
-          <div className="sec"><div className="sh"><span className="no">01</span><h3>当时的复盘提示</h3><span className="line" /></div><ul className="points">{r.reading.points.map((p, k) => <li key={k}><span className="bull" /><span>{p}</span></li>)}</ul></div>
+          <div className="sec"><div className="sh"><span className="no">01</span><h3>当时的复盘提示</h3><span className="line" /></div><ul className="points">{r.reading.points.map((p, k) => <li key={k}><span className="bull" /><span>{p}</span></li>)}</ul>
+          <p className="srcline">出处 · 原创中性提示 <code>{r.reading.sourceId || SOURCES.advice.id}</code>（非古籍原文）；卦辞与推演为公版《周易》原文 <code>{SOURCES.yao.id}</code></p></div>
           <div className="sec"><div className="sh"><span className="no">02</span><h3>原文与推演</h3><span className="line" /></div>
             <details className="fold"><summary>本卦 {r.cast.ben.name} · 卦辞<span className="chev" dangerouslySetInnerHTML={{ __html: IC.chev }} /></summary><div className="fbody"><p className="quote">「{r.cast.ben.guaCi}」</p><p className="tiny muted">《周易·{r.cast.ben.name}》卦辞（公版底本）</p></div></details>
             <details className="fold"><summary>推演过程 · 每一步都可复核<span className="chev" dangerouslySetInnerHTML={{ __html: IC.chev }} /></summary><div className="fbody"><ol className="trace">{r.cast.trace.map((t, i) => <li key={i} data-i={i + 1} dangerouslySetInnerHTML={{ __html: t }} />)}</ol></div></details>
@@ -778,21 +943,38 @@ function VAbout() {
         <ul><li>不是预测服务、咨询服务，不提供任何医疗、投资、法律或心理建议；</li><li>不宣称任何准确率，不做任何“化解”“改运”类服务；</li><li>不对你的外貌、人格或价值做任何评价。</li></ul>
       </div>
       <div className="aboutsec">
+        <h3>无障碍与分享</h3>
+        <ul><li>全站可用键盘操作：按钮与记录项可 Tab 聚焦，弹层可用 Esc 关闭并把焦点归还给触发处；</li><li>系统开启「减少动态效果」时，页面动效会自动关闭；</li><li>分享卡在你的设备上生成，只含卦名、一句中性提示与免责声明，不含所问之事，不上传、不生成短链。</li></ul>
+      </div>
+      <div className="aboutsec">
         <h3>数据说明</h3>
         <ul><li>账号体系安排在后续版本；当前版本你的问卷答案、卦例与复盘内容只保存在这台设备的浏览器里，不上传；</li><li>本地数据可随时在下方一键清除；</li><li>无第三方追踪、无统计脚本。</li></ul>
         <div className="btnrow"><button type="button" className="btn ghost" aria-label="删除我的数据" onClick={() => openModalFromUI({ kind: 'wipe' })}>删除我的数据</button></div>
       </div>
       <div className="aboutsec">
+        <h3>来源与出处</h3>
+        <div className="srclist">
+          {SOURCE_LIST.map((src) => (
+            <div className="srcitem" key={src.id}>
+              <div className="srctop"><span className={`srckind ${src.kind === '古籍原文' ? 'classic' : src.kind === '算法规则' ? 'rule' : 'orig'}`}>{src.kind}</span><code>{src.id}</code></div>
+              <div className="srctitle">{src.title}</div>
+              <div className="srcmeta">{src.origin}{src.url ? <> · <a href={src.url} target="_blank" rel="noopener noreferrer">{src.url}</a></> : null}</div>
+              <div className="srcnote2">{src.note}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="aboutsec">
         <h3>版本与算法口径</h3>
         <div className="card" style={{ padding: '6px 14px' }}>
-          <div className="verrow"><span>版本</span><span>v0.2.0</span></div>
+          <div className="verrow"><span>版本</span><span>v{APP_VERSION}</span></div>
           <div className="verrow"><span>引擎</span><span>{ENGINE_VERSION}</span></div>
           <div className="verrow"><span>起卦口径</span><span>先天八卦数 1–8 · 余 0 取 8 / 6</span></div>
           <div className="verrow"><span>农历</span><span>浏览器内置中国历法换算</span></div>
           <div className="verrow" style={{ borderBottom: 0 }}><span>引用</span><span>《周易》公版原文 + 每条出处</span></div>
         </div>
       </div>
-      <p className="footnote" style={{ marginTop: 24 }}>问象 Wenxiang · 仅作传统文化学习与自我复盘参考<br />全部内容为学习用途，不构成任何决策依据</p>
+      <p className="footnote" style={{ marginTop: 24 }}>问象 Wenxiang v{APP_VERSION} · 仅作传统文化学习与自我复盘参考<br />全部内容为学习用途，不构成任何决策依据</p>
     </>
   );
 }
