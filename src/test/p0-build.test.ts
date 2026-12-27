@@ -60,7 +60,7 @@ describe('P0-AC-02 / AC-03 / SE-03 语义结构', () => {
     expect(app).toContain('aria-describedby="repAHint"');
     expect(app).toContain('aria-describedby="numHint"');
   });
-  it('起卦之前（v0.5.2 自适应）：三不占三等栏左右平铺铺满、整页 gatepage 纵向自适应、保留全部无障碍关联', () => {
+  it('起卦之前（v0.5.3 自适应 + 两侧留白）：三不占三等栏左右平铺铺满、整页 gatepage 纵向自适应、保留全部无障碍关联', () => {
     const css = read('src/styles/app.css');
     expect(app).toContain('<div className="gatepage">');
     expect(app).toContain('className="gate-tiles" role="group" aria-label="三不占"');
@@ -77,7 +77,9 @@ describe('P0-AC-02 / AC-03 / SE-03 语义结构', () => {
     // 不单独压缩字号：页头沿用 30px h1；三栏等宽 grid 平铺；整页按高度纵向分布（space-between）
     expect(css).toContain('.gatehead h1{font-size:30px');
     expect(css).toContain('.gate-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}');
-    expect(css).toContain('.gatepage{min-height:100%;display:flex;flex-direction:column;justify-content:space-between');
+    expect(css).toContain('.gatepage{min-height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:0 clamp(5px,2vw,8px)}');
+    // H5 左右两侧留白：gatepage 自带宽度自适应内边距（叠加 main 的 18px 后约 23–26px），不贴边
+    expect(css).not.toMatch(/\.gatepage\{[^}]*padding:0(?![^}]*clamp)/);
     expect(css).not.toContain('.gatecard.compact');
     expect(css).not.toContain('.gate-row');
     for (const cls of ['.gate-tile', '.opt.gate-ack', '.gate-actions', '.gate-foot']) expect(css).toContain(cls);

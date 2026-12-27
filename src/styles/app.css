@@ -173,9 +173,9 @@
   .gate-item .gi-no{flex:none;width:24px;height:24px;border-radius:50%;border:1px solid var(--cinnabar);color:var(--cinnabar);font-family:var(--serif);font-weight:700;font-size:13px;display:grid;place-items:center;line-height:1;margin-top:1px}
   .gate-item b{display:block;font-family:var(--serif);font-size:16px;font-weight:700;letter-spacing:.04em;line-height:1.4}
   .gate-item span{display:block;font-size:12.5px;color:var(--muted);line-height:1.7;margin-top:2px}
-  /* 起卦之前（v0.5.2）：自适应一屏——不单独压缩字号（页头沿用 30px h1、选项沿用常规字号）；
-     三不占左右三等栏平铺铺满整行，整页按可用高度纵向分布（短屏自动收紧间距，320×568 主按钮仍完整可见） */
-  .gatepage{min-height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+  /* 起卦之前（v0.5.3）：自适应一屏——不单独压缩字号（页头沿用 30px h1、选项沿用常规字号）；
+     三不占左右三等栏平铺铺满整行（页左右各留 clamp 留白，H5 两侧不贴边），整页按可用高度纵向分布（短屏自动收紧间距，320×568 主按钮仍完整可见） */
+  .gatepage{min-height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:0 clamp(5px,2vw,8px)}
   .gatehead{padding:12px 2px 2px}
   .gatehead h1{font-size:30px;margin-top:0;letter-spacing:.05em}
   .gatehead .sub{font-size:13px;margin-top:8px;line-height:1.6}
@@ -196,11 +196,12 @@
     .gatepage{gap:5px}
     .gatehead{padding-top:6px}
     .gatehead h1{font-size:24px}
-    .gatehead .sub{margin-top:4px}
-    .gate-tile{padding:6px 6px 7px;gap:3px}
+    .gatehead .sub{margin-top:4px;font-size:12px}
+    .gate-tile{padding:6px 4px 7px;gap:3px}
     .gate-tile .gi-no{width:21px;height:21px;font-size:12px}
+    .gate-form .gate-label{font-size:11px;letter-spacing:.02em}
     .gate-form .gate-hint{margin-top:4px}
-    .opt.gate-ack{padding:8px 12px;margin-top:8px}
+    .opt.gate-ack{padding:7px 10px;margin-top:8px;font-size:12px;gap:8px}
     .gate-foot{margin-top:6px}
     .disclaimerline.gate-disc{margin-top:6px;padding-top:6px}
   }
