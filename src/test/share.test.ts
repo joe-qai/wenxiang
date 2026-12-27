@@ -89,18 +89,33 @@ describe('分享卡数据（E5 / P1-B）', () => {
     for (const ln of lines) expect('，。、；：'.includes(ln[0])).toBe(false);
   });
 
-  it('卡面绘制：出现二维码（右下角墨色模块）、扫码提示与品牌，不出现站点地址明文', () => {
+  it('卡面绘制：二维码与文案底部居中、无站点地址明文、品牌只在顶部出现一次', () => {
     const d = shareCardDataFromCast(castByNumbers(3, 5, 'report'));
     const { ctx, texts, fills } = fakeCtx();
     drawShareCard(ctx, d);
-    // 二维码由大量墨色小方块组成（落在右下角区域）
-    const qrFills = fills.filter((f) => f.fill === '#1E2B2C' && f.w < 40 && f.x > 60 && f.x < 240 && f.y > 1020 && f.y < 1200);
+    // 二维码由大量墨色小方块组成（落在底部居中区域）
+    const qrFills = fills.filter((f) => f.fill === '#1E2B2C' && f.w < 40 && f.x > 380 && f.x < 520 && f.y > 1005 && f.y < 1140);
     expect(qrFills.length).toBeGreaterThan(40);
+    // 二维码整体水平居中：模块横向中心接近画布中线 450
+    const xs = qrFills.map((f) => f.x + f.w);
+    const minX = Math.min(...qrFills.map((f) => f.x)), maxX = Math.max(...xs);
+    expect(Math.abs((minX + maxX) / 2 - 450)).toBeLessThan(10);
+    // 底部文案全部居中（x=450、align=center），且含扫码提示与免责声明
+    const bottomTexts = texts.filter((t) => t.y > 1000);
+    expect(bottomTexts.length).toBeGreaterThanOrEqual(2);
+    for (const t of bottomTexts) { expect(t.align).toBe('center'); expect(t.x).toBe(450); }
+    const bottomJoined = bottomTexts.map((t) => t.text).join(' ');
+    expect(bottomJoined).toContain('扫码回看同一卦');
+    expect(bottomJoined).toContain('打开后可看互卦、变卦与动爻原文');
+    expect(bottomJoined).toContain('仅供传统文化学习');
+    expect(bottomJoined).toContain('不含所问之事');
+    // 品牌只在顶部出现一次，右下角不再重复
+    const brandTexts = texts.filter((t) => t.text === '问象 Wenxiang');
+    expect(brandTexts).toHaveLength(1);
+    expect(brandTexts[0].y).toBeLessThan(200);
     // 文案里没有站点地址
     expect(texts.map((t) => t.text).join(' ')).not.toContain('joe-qai.github.io');
     expect(texts.map((t) => t.text).join(' ')).not.toContain('https://');
-    expect(texts.map((t) => t.text)).toContain('扫码回看同一卦');
-    expect(texts.map((t) => t.text)).toContain('问象 Wenxiang');
     // 画布尺寸相关常量仍固定
     expect(SHARE_CARD_W).toBe(900);
     expect(SHARE_CARD_H).toBe(1200);

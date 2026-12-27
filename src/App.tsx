@@ -129,8 +129,9 @@ export default function App() {
       <header className="topbar" role="banner">
         {isMain ? (
           <>
+            {/* 主视图顶部只保留左上角 logo（首页）；「我的记录 / 关于」页自身有标题，顶部不再重复标题 */}
             <div className="side">{view === 'home' ? <span className="seal sm">象</span> : null}</div>
-            <div className="ttl">{view === 'home' ? '问象 Wenxiang' : view === 'records' ? '我的记录' : '关于'}</div>
+            <div className="ttl" aria-hidden="true" />
             <div className="side" />
           </>
         ) : (
@@ -406,7 +407,7 @@ function VHome() {
   return (
     <>
       <section className="hero">
-        <div className="brandrow"><div className="bigname">问象</div><span className="seal">象</span></div>
+        <div className="brandrow"><div className="bigname">问象</div></div>
         <div className="en">Wenxiang · Study Notes</div>
         <p className="slogan">问象见微，事在人为。</p>
         <p className="lede">传统文化学习与自我复盘工具 · 数据只留在这台设备</p>

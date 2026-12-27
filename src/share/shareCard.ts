@@ -13,7 +13,6 @@ export const SHARE_CARD_H = 1200;
 export const SHARE_SITE_URL = 'https://joe-qai.github.io/wenxiang/';
 export const SHARE_DISCLAIMER = '仅供传统文化学习与自我复盘参考';
 export const SHARE_DISCLAIMER_2 = '不构成任何建议 · 图片不含所问之事与个人记录';
-export const SHARE_BRAND = '问象 Wenxiang';
 
 const SERIF = '"Noto Serif SC","Songti SC","STSong","SimSun",serif';
 const SANS = '"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif';
@@ -290,30 +289,21 @@ export function drawShareCard(ctx: Ctx2D, d: ShareCardData): void {
   ctx.strokeStyle = C.line;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(72, 1024);
-  ctx.lineTo(W - 72, 1024);
+  ctx.moveTo(72, 1010);
+  ctx.lineTo(W - 72, 1010);
   ctx.stroke();
 
-  // 二维码（左下）：只编码「站点 + #hex=卦序.动爻」，不含所问之事；卡面不出现站点地址明文
-  // 128px 底 + 右侧留白后，实心码块约 112px（静区 9px）：兼顾观感与微信长按/截图识别的成功率。
-  const qrSize = 128, qrX = 76, qrY = 1040;
+  // 二维码（底部居中）：只编码「站点 + #hex=卦序.动爻」，不含所问之事；卡面不出现站点地址明文
+  // 112px 码（静区 ~8px）：实心码块约 96px，兼顾居中排版与微信长按/截图识别成功率。
+  const qrSize = 112, qrX = CX - qrSize / 2, qrY = 1020;
   drawQr(ctx, qrX, qrY, qrSize, shareDeepLink(d));
 
-  // 二维码右侧：扫码说明 + 免责声明 + 品牌（不写站点地址）
-  ctx.textAlign = 'left';
+  // 二维码下方文案（居中排列；不写站点地址、不含所问之事；底部不再重复品牌署名）
+  ctx.textAlign = 'center';
   ctx.fillStyle = C.ink;
-  ctx.font = `600 27px ${SANS}`;
-  ctx.fillText('扫码回看同一卦', qrX + qrSize + 22, qrY + 32);
-  ctx.fillStyle = C.muted;
-  ctx.font = `400 21px ${SANS}`;
-  ctx.fillText('打开后可看互卦、变卦与动爻原文', qrX + qrSize + 22, qrY + 64);
+  ctx.font = `600 24px ${SANS}`;
+  ctx.fillText('扫码回看同一卦', CX, 1158);
   ctx.fillStyle = '#8A8474';
-  ctx.font = `400 20px ${SANS}`;
-  ctx.fillText('仅供传统文化学习 · 不含所问之事', qrX + qrSize + 22, qrY + 102);
-
-  // 底部署名（仅品牌，不出现站点地址）
-  ctx.textAlign = 'right';
-  ctx.fillStyle = C.cinnabar;
-  ctx.font = `600 25px ${SANS}`;
-  ctx.fillText(SHARE_BRAND, W - 72, 1172);
+  ctx.font = `400 18px ${SANS}`;
+  ctx.fillText('打开后可看互卦、变卦与动爻原文 · 仅供传统文化学习 · 不含所问之事', CX, 1182);
 }

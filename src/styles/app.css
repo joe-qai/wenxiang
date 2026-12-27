@@ -313,7 +313,8 @@
   #gate .gseal{width:54px;height:54px;border-radius:15px;font-size:29px;margin:0 auto 20px}
   #gate h2{font-size:26px;letter-spacing:.08em}
   #gate .gtxt{font-size:13.5px;color:var(--muted);line-height:1.8;margin:14px auto 0;max-width:19em}
-  #gate .btn{margin-top:10px}
+  /* 入口按钮按文案收缩，不再通栏撑满 */
+  #gate .btn{width:auto;margin-top:10px;height:46px;padding:0 30px;font-size:14.5px}
   #gate .gbtns{margin-top:26px}
   #gate .gno{margin-top:8px;background:none;border:0;color:var(--muted);font-size:12.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
   #gate .gdeny{display:none;font-size:13.5px;color:var(--muted);line-height:1.8}
@@ -322,7 +323,8 @@
   .field input.matter{font-size:15px;font-weight:600;font-family:var(--sans);height:48px;letter-spacing:0}
 
   /* toast */
-  #toast{position:absolute;left:50%;bottom:88px;transform:translate(-50%,10px);background:rgba(31,42,46,.94);color:#F6F1E7;font-size:12.5px;padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:all .22s ease;z-index:80;white-space:nowrap;letter-spacing:.03em;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+  /* toast 放在顶部（顶栏下方）：不遮挡底部的「起卦」等按钮与底部标签栏 */
+  #toast{position:absolute;left:50%;top:64px;transform:translate(-50%,-8px);background:rgba(31,42,46,.94);color:#F6F1E7;font-size:12.5px;padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:all .22s ease;z-index:80;white-space:nowrap;letter-spacing:.03em;max-width:90%;overflow:hidden;text-overflow:ellipsis}
   #toast.show{opacity:1;transform:translate(-50%,0)}
   .fadein{animation:fadein .22s ease}
   @keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
@@ -389,6 +391,8 @@
   #modal .sheetx svg{width:20px;height:20px;display:block}
   #modal .sheetx:active{background:var(--paper2);color:var(--ink)}
   #modal .shareprev{margin-top:14px;display:flex;justify-content:center}
-  #modal .shareprev img{width:auto;max-width:74%;max-height:52vh;border-radius:14px;border:1px solid var(--line);box-shadow:0 10px 30px rgba(30,43,44,.16);display:block;background:#F5EFE1}
-  #modal .sharewait{width:74%;min-height:210px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12.5px;color:var(--muted);border:1px dashed var(--line);border-radius:14px;padding:16px;line-height:1.7}
-  #modal .sheet.share .btnrow{margin-top:12px}
+  #modal .shareprev img{width:min(74%,39vh);height:auto;max-height:52vh;border-radius:14px;border:1px solid var(--line);box-shadow:0 10px 30px rgba(30,43,44,.16);display:block;background:#F5EFE1}
+  #modal .sharewait{width:min(74%,39vh);min-height:210px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12.5px;color:var(--muted);border:1px dashed var(--line);border-radius:14px;padding:16px;line-height:1.7}
+  /* 按钮行与分享卡等宽（不超出卡片左右两边），按钮按文案紧凑排布 */
+  #modal .sheet.share .btnrow{margin-top:12px;margin-left:auto;margin-right:auto;justify-content:center;gap:10px;max-width:min(74%,39vh)}
+  #modal .sheet.share .btnrow .btn{flex:1 1 0;width:auto;min-width:0;max-width:132px;height:44px;padding:0 16px;font-size:14px;border-radius:12px}
