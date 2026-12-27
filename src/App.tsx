@@ -270,26 +270,6 @@ function dataUrlToFile(url: string, name: string): File {
   return new File([arr], name, { type: mime });
 }
 
-/** 复制文本到剪贴板：优先 Clipboard API，失败/不可用时退回 execCommand；返回是否成功。 */
-function copyText(text: string): Promise<boolean> {
-  const legacy = (): boolean => {
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
-      const ok = document.execCommand('copy');
-      ta.remove();
-      return ok;
-    } catch { return false; }
-  };
-  try {
-    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      return navigator.clipboard.writeText(text).then(() => true).catch(() => legacy());
-    }
-  } catch { /* ignore */ }
-  return Promise.resolve(legacy());
-}
-
 /** 结果页点击「生成分享卡」后弹出的预览与保存/系统分享面板（纯本地 Canvas，不上传）。 */
 function SharePanel() {
   const c = useStore((s) => s.cast.result);
@@ -327,10 +307,9 @@ function SharePanel() {
     if (!imgUrl || !data) return;
     const text = buildShareText(data);
     const share = typeof navigator !== 'undefined' ? (navigator as Navigator & { share?: (d: ShareData) => Promise<void>; canShare?: (d?: ShareData) => boolean }).share : undefined;
-    // 浏览器不支持 Web Share（部分桌面浏览器 / 微信内置浏览器等）：退化为复制分享文案，图片可先点「保存」。
+    // 「分享」只负责调起系统分享、让用户选第三方应用；不支持时明确提示先「保存」存图，不偷偷复制文案。
     if (typeof share !== 'function') {
-      const ok = await copyText(text);
-      toast(ok ? '已复制分享文案，可粘贴到微信等应用；图片请先点「保存」' : '当前浏览器不支持系统分享，请先点「保存」再发送图片');
+      toast('当前浏览器不支持系统分享，请先点「保存」存图，再到微信等应用选择图片发送');
       return;
     }
     try {
@@ -346,9 +325,7 @@ function SharePanel() {
     } catch (e) {
       const err = e as { name?: string };
       if (err && err.name === 'AbortError') return; // 用户取消不算失败
-      const ok = await copyText(text);
-      toast(ok ? '系统分享不可用，已复制分享文案；图片请先点「保存」' : '系统分享不可用，已改为下载分享图');
-      if (!ok) onDownload();
+      toast('系统分享不可用，请点「保存」存图后再从相册分享');
     }
   };
 
@@ -357,7 +334,7 @@ function SharePanel() {
       <h3 id="modal-title">分享这一卦</h3>
       <p className="msub" id="modal-desc">分享图只含卦象、一句中性提示、二维码与免责声明；<b>不含</b>你写下的所问之事与个人记录，卡面也不出现站点地址。图片在本机生成，不上传、不生成短链。</p>
       <div className="shareprev">
-        {imgUrl ? <img src={imgUrl} alt={`分享卡预览：${data?.benName || ''} 第 ${data?.no || ''} 卦，${data?.rel || ''}，右下角有回看二维码`} /> : null}
+        {imgUrl ? <img src={imgUrl} alt={`分享卡预览：${data?.benName || ''} 第 ${data?.no || ''} 卦，${data?.rel || ''}，下方有回看二维码`} /> : null}
         {!imgUrl && !fail ? <div className="sharewait">正在本机生成分享卡…</div> : null}
         {fail ? <div className="sharewait">当前浏览器无法生成分享图，可直接使用下方文字分享。</div> : null}
       </div>
@@ -365,7 +342,7 @@ function SharePanel() {
         <button type="button" className="btn primary" ref={saveRef} disabled={!imgUrl} onClick={onDownload} aria-label="保存分享图（仅本机生成）">保存</button>
         <button type="button" className="btn ghost" onClick={onNative} aria-label="分享到微信等第三方应用">分享</button>
       </div>
-      <p className="tiny muted" style={{ textAlign: 'center', marginTop: 10 }}>{SHARE_DISCLAIMER}{canNative ? ' · 「分享」可直接调起系统分享，把图片发到微信等应用' : ' · 「分享」会复制文案到剪贴板，可粘贴到微信等应用；图片请点「保存」或在微信里长按上方图片'}</p>
+      <p className="tiny muted" style={{ textAlign: 'center', marginTop: 10 }}>{SHARE_DISCLAIMER}{canNative ? ' · 「保存」直接存图；「分享」调起系统分享选择第三方应用' : ' · 「保存」直接存图；当前浏览器不支持系统分享，存图后可在相册选择图片发送'}</p>
     </div>
   );
 }
