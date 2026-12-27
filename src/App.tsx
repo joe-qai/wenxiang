@@ -132,7 +132,7 @@ export default function App() {
 
   return (
     <div id="phone">
-      <a className="skip" href="#view">跳到主要内容</a>
+      <a className="skiplink" href="#view">跳到主要内容</a>
       <header className="topbar" role="banner">
         {isMain ? (
           <>
@@ -393,7 +393,7 @@ function VCastGate() {
   return (
     <div className="gatepage">
       <div className="pagehead gatehead">
-        <h1>起卦之前</h1>
+        <h1 className="sr-only">起卦之前</h1>
         <p className="sub">先确认三不占，再写下这一次要问的事（不会缓存）。</p>
       </div>
       {/* 三不占：左右三栏等宽平铺铺满整行（不压缩字号），随视口自适应 */}
