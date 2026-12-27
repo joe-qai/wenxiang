@@ -346,12 +346,13 @@
   :focus{outline:none}
   :focus-visible{outline:2.5px solid #2F6D8F;outline-offset:2px;border-radius:6px}
   .btn:focus-visible,.entry:focus-visible,.opt:focus-visible,.rec:focus-visible,.sheetopt:focus-visible,.pill:focus-visible,.topbar .back:focus-visible,.tab:focus-visible,.gno:focus-visible,.linkbtn:focus-visible,.srcbtn:focus-visible{outline:2.5px solid #2F6D8F;outline-offset:2px}
+  #modal .sheetx:focus-visible{outline:2.5px solid #2F6D8F;outline-offset:2px;border-radius:50%}
   .field input:focus-visible,.textarea-note:focus-visible,input:focus-visible,textarea:focus-visible{outline:2.5px solid #2F6D8F;outline-offset:1px;border-color:var(--ink)}
   details.fold summary:focus-visible{outline:2.5px solid #2F6D8F;outline-offset:-2px;border-radius:10px}
   #modal .sheet:focus-visible,#gate:focus-visible,main:focus-visible{outline:none}
   @media (forced-colors: active){
     :focus-visible{outline:3px solid Highlight}
-    .btn,.entry,.opt,.rec,.sheetopt,.pill{border:1px solid ButtonText}
+    .btn,.entry,.opt,.rec,.sheetopt,.pill, #modal .sheetx{border:1px solid ButtonText}
   }
 
   /* ===== 无障碍：尊重「减少动态效果」 ===== */
@@ -381,7 +382,12 @@
   .srcitem .srcnote2{font-size:12px;color:#444B4D;line-height:1.7;margin-top:5px}
 
   /* ===== 分享卡面板（底部弹层内的预览与按钮） ===== */
-  #modal .sheet.share{max-height:92%;overflow-y:auto}
+  #modal .sheet.share{max-height:92%;overflow:hidden;display:flex;flex-direction:column}
+  #modal .sheet.share .sheetbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+  #modal .sheet.share .sheetbody::-webkit-scrollbar{display:none}
+  #modal .sheetx{position:absolute;top:8px;right:10px;width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;padding:0;z-index:2}
+  #modal .sheetx svg{width:20px;height:20px;display:block}
+  #modal .sheetx:active{background:var(--paper2);color:var(--ink)}
   #modal .shareprev{margin-top:14px;display:flex;justify-content:center}
   #modal .shareprev img{width:auto;max-width:74%;max-height:52vh;border-radius:14px;border:1px solid var(--line);box-shadow:0 10px 30px rgba(30,43,44,.16);display:block;background:#F5EFE1}
   #modal .sharewait{width:74%;min-height:210px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12.5px;color:var(--muted);border:1px dashed var(--line);border-radius:14px;padding:16px;line-height:1.7}

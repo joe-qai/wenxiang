@@ -271,7 +271,6 @@ function dataUrlToFile(url: string, name: string): File {
 /** 结果页点击「生成分享卡」后弹出的预览与保存/系统分享面板（纯本地 Canvas，不上传）。 */
 function SharePanel() {
   const c = useStore((s) => s.cast.result);
-  const { closeModal } = useUI();
   const [imgUrl, setImgUrl] = useState<string | null>(null);
   const [data, setData] = useState<ShareCardData | null>(null);
   const [canNative, setCanNative] = useState(false);
@@ -321,7 +320,7 @@ function SharePanel() {
   };
 
   return (
-    <>
+    <div className="sheetbody">
       <h3 id="modal-title">分享这一卦</h3>
       <p className="msub" id="modal-desc">分享图只含卦象、一句中性提示、二维码与免责声明；<b>不含</b>你写下的所问之事与个人记录，卡面也不出现站点地址。图片在本机生成，不上传、不生成短链。</p>
       <div className="shareprev">
@@ -332,10 +331,9 @@ function SharePanel() {
       <div className="btnrow">
         <button type="button" className="btn primary" ref={saveRef} disabled={!imgUrl} onClick={onDownload} aria-label="保存分享图（仅本机生成）">保存</button>
         {canNative ? <button type="button" className="btn ghost" onClick={onNative} aria-label="分享图片到微信等应用">分享</button> : null}
-        <button type="button" className="btn ghost" onClick={closeModal}>关闭</button>
       </div>
       <p className="tiny muted" style={{ textAlign: 'center', marginTop: 10 }}>{SHARE_DISCLAIMER}{canNative ? ' · 也可直接分享图片到微信、相册等' : ' · 在微信里打开时，长按上方图片即可发送给朋友或保存'}</p>
-    </>
+    </div>
   );
 }
 
@@ -361,6 +359,9 @@ function Modals() {
       >
         <div className="grab" aria-hidden="true" />
         {modal.kind === 'share' ? <SharePanel /> : null}
+        {modal.kind === 'share' ? (
+          <button type="button" className="sheetx" onClick={closeModal} aria-label="关闭分享面板" dangerouslySetInnerHTML={{ __html: IC.close }} />
+        ) : null}
         {modal.kind === 'due' && rec ? (
           <>
             <h3 id="modal-title">什么时候回看这条记录？</h3>
@@ -839,9 +840,9 @@ function VHexResult() {
         </details>
       </div>
       <div className="disclaimerline">本页为传统文化规则推演与原文引用，仅供学习与自我复盘参考，不构成预测、医疗、投资、法律或心理建议，不构成任何准确率承诺。请勿作为重要决策的唯一依据。</div>
-      {shared ? <div className="notebox">这一卦来自分享卡：所问之事与话题没有随分享传递。想按自己的事问一卦，点下方「我也起一卦」。</div> : null}
+      {shared ? <div className="notebox">这一卦来自分享卡：所问之事与话题没有随分享传递，也不会记入你的记录。想按自己的事问一卦，点下方「我也起一卦」。</div> : null}
       <div className="btnrow" style={{ marginTop: 18 }}>
-        <button type="button" className="btn ghost" onClick={saveCast}>记入我的记录</button>
+        {shared ? null : <button type="button" className="btn ghost" onClick={saveCast}>记入我的记录</button>}
         <button type="button" className="btn primary" onClick={() => enterCastGate()}>{shared ? '我也起一卦' : '再起一卦'}</button>
       </div>
       {shared ? null : (
