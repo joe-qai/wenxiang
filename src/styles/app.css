@@ -323,8 +323,8 @@
   .field input.matter{font-size:15px;font-weight:600;font-family:var(--sans);height:48px;letter-spacing:0}
 
   /* toast */
-  /* toast 放在顶部（顶栏下方）：不遮挡底部的「起卦」等按钮与底部标签栏 */
-  #toast{position:absolute;left:50%;top:64px;transform:translate(-50%,-8px);background:rgba(31,42,46,.94);color:#F6F1E7;font-size:12.5px;padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:all .22s ease;z-index:80;white-space:nowrap;letter-spacing:.03em;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+  /* toast：浅色半透明（宣纸底 + 模糊），不再用黑底；放在顶部（顶栏下方）不遮底部按钮 */
+  #toast{position:absolute;left:50%;top:64px;transform:translate(-50%,-8px);background:rgba(245,239,225,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);font-size:12.5px;font-weight:500;padding:8px 16px;border-radius:999px;border:1px solid rgba(220,207,182,.85);box-shadow:0 6px 20px rgba(30,43,44,.10);opacity:0;pointer-events:none;transition:all .22s ease;z-index:80;white-space:nowrap;letter-spacing:.03em;max-width:90%;overflow:hidden;text-overflow:ellipsis}
   #toast.show{opacity:1;transform:translate(-50%,0)}
   .fadein{animation:fadein .22s ease}
   @keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}

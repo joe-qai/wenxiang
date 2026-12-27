@@ -269,6 +269,26 @@ function dataUrlToFile(url: string, name: string): File {
   return new File([arr], name, { type: mime });
 }
 
+/** 复制文本到剪贴板：优先 Clipboard API，失败/不可用时退回 execCommand；返回是否成功。 */
+function copyText(text: string): Promise<boolean> {
+  const legacy = (): boolean => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch { return false; }
+  };
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => legacy());
+    }
+  } catch { /* ignore */ }
+  return Promise.resolve(legacy());
+}
+
 /** 结果页点击「生成分享卡」后弹出的预览与保存/系统分享面板（纯本地 Canvas，不上传）。 */
 function SharePanel() {
   const c = useStore((s) => s.cast.result);
@@ -304,19 +324,30 @@ function SharePanel() {
   };
   const onNative = async () => {
     if (!imgUrl || !data) return;
+    const text = buildShareText(data);
+    const share = typeof navigator !== 'undefined' ? (navigator as Navigator & { share?: (d: ShareData) => Promise<void>; canShare?: (d?: ShareData) => boolean }).share : undefined;
+    // 浏览器不支持 Web Share（部分桌面浏览器 / 微信内置浏览器等）：退化为复制分享文案，图片可先点「保存」。
+    if (typeof share !== 'function') {
+      const ok = await copyText(text);
+      toast(ok ? '已复制分享文案，可粘贴到微信等应用；图片请先点「保存」' : '当前浏览器不支持系统分享，请先点「保存」再发送图片');
+      return;
+    }
     try {
       const file = dataUrlToFile(imgUrl, shareCardFilename(data));
       // 只分享图片文件 + 文案：不带 url 字段，也不把站点地址以明文放进分享内容（入口只在图片二维码里）。
-      const payload: ShareData = { title: '问象 · 卦象分享', text: buildShareText(data), files: [file] };
-      if (typeof navigator.canShare === 'function' && !navigator.canShare(payload)) { delete payload.files; }
+      const payload: ShareData = { title: '问象 · 卦象分享', text, files: [file] };
+      const canFiles = typeof navigator.canShare === 'function' ? navigator.canShare(payload) : false;
+      if (!canFiles) { delete payload.files; }
       // 注意：navigator.share 必须在用户激活（点击）的同步栈内调用；前面不能有 await，
       // 否则浏览器会以 NotAllowedError 拒绝（已实测）。这里直接发起，不再前置异步步骤。
-      await navigator.share(payload);
+      await share(payload);
+      if (!canFiles) { toast('已调起系统分享（仅文字）；图片可点「保存」后再发送'); }
     } catch (e) {
       const err = e as { name?: string };
       if (err && err.name === 'AbortError') return; // 用户取消不算失败
-      toast('系统分享不可用，已改为下载分享图');
-      onDownload();
+      const ok = await copyText(text);
+      toast(ok ? '系统分享不可用，已复制分享文案；图片请先点「保存」' : '系统分享不可用，已改为下载分享图');
+      if (!ok) onDownload();
     }
   };
 
@@ -331,9 +362,9 @@ function SharePanel() {
       </div>
       <div className="btnrow">
         <button type="button" className="btn primary" ref={saveRef} disabled={!imgUrl} onClick={onDownload} aria-label="保存分享图（仅本机生成）">保存</button>
-        {canNative ? <button type="button" className="btn ghost" onClick={onNative} aria-label="分享图片到微信等应用">分享</button> : null}
+        <button type="button" className="btn ghost" onClick={onNative} aria-label="分享到微信等第三方应用">分享</button>
       </div>
-      <p className="tiny muted" style={{ textAlign: 'center', marginTop: 10 }}>{SHARE_DISCLAIMER}{canNative ? ' · 也可直接分享图片到微信、相册等' : ' · 在微信里打开时，长按上方图片即可发送给朋友或保存'}</p>
+      <p className="tiny muted" style={{ textAlign: 'center', marginTop: 10 }}>{SHARE_DISCLAIMER}{canNative ? ' · 「分享」可直接调起系统分享，把图片发到微信等应用' : ' · 「分享」会复制文案到剪贴板，可粘贴到微信等应用；图片请点「保存」或在微信里长按上方图片'}</p>
     </div>
   );
 }
