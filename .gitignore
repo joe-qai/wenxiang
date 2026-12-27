@@ -15,3 +15,6 @@ coverage
 .chrome-prof*
 .cp-*
 .shot-*.png
+
+# 维基文库卦辞缓存（可重建，不推上游）
+scripts/tmp/

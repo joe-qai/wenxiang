@@ -5,9 +5,19 @@ import { castByTime, castByNumbers, TRI, ENGINE_VERSION } from './engine/meihua'
 import { buildReading, TOPICS } from './data/reading';
 import { QUESTIONS, SKIP_LABEL } from './data/face';
 import { computeFace, faceCounts } from './engine/face';
+import { yaoText, yaoTitle, YAO_SOURCE } from './data/yao';
 import { IC } from './ui/icons';
 
 type ViewName = ReturnType<typeof useStore.getState>['view'];
+
+// 体用五类关系的「中性色标标签」：只描述力气对比，不判吉凶（原始 P0-5/设计规格 E4 要求）
+const REL_TAG: Record<string, string> = {
+  '比和': '同气 · 节奏相近',
+  '体克用': '主导 · 尚需用力',
+  '用生体': '外力 · 可借势',
+  '体生用': '投入 · 先耕耘',
+  '用克体': '承压 · 宜守缓行',
+};
 
 const go = (v: ViewName) => useStore.getState().setView(v);
 
@@ -611,6 +621,7 @@ function VHexResult() {
         <div className="lab">体用关系 · 本卦</div>
         <div className="rel">{c.tiYong.rel}<small>体 {c.tiYong.tiName}{c.tiYong.tiWx} · 用 {c.tiYong.yongName}{c.tiYong.yongWx}</small></div>
         <div className="onedesc">{rd.p0}</div>
+        <div className="reltags"><span className="reltag">{REL_TAG[c.tiYong.rel] || '关系标签'}</span></div>
         <div className="chips"><span className="chip">动爻 · {yaoName}</span><span className="chip">问事 · {c.topic || '工作'}</span>{c.matter ? <span className="chip">所问 · {c.matter}</span> : null}</div>
         <div className="rope" /><div className="rope2" />
       </div>
@@ -632,8 +643,8 @@ function VHexResult() {
           <div className="fbody"><p className="quote">「{c.ben.guaCi}」</p><p className="tiny muted">《周易·{c.ben.name}》卦辞（公版底本）｜ {c.ben.name}为第 {c.ben.no} 卦</p></div>
         </details>
         <details className="fold">
-          <summary>动爻 {yaoName} · 原文提示<span className="chev" dangerouslySetInnerHTML={{ __html: IC.chev }} /></summary>
-          <div className="fbody"><p className="tiny muted">《周易》{c.ben.name}第 {c.moving} 爻的爻辞原文与卷次出处，将在内容审校版中补入；当前版本先给出动爻位置与推演结果。</p></div>
+          <summary>动爻 {yaoName} · 爻辞原文<span className="chev" dangerouslySetInnerHTML={{ __html: IC.chev }} /></summary>
+          <div className="fbody"><p className="quote">「{yaoText(c.ben.no, c.moving) || '（暂缺）'}」</p><p className="tiny muted">《周易·{c.ben.name}》{yaoTitle(c.ben.no, c.moving) || `第 ${c.moving} 爻`}　·　{YAO_SOURCE}</p><p className="tiny muted">此爻为本次动爻，是整卦的“变化之眼”；变卦 {c.bian.name} 即由此爻阴阳互变而来。</p></div>
         </details>
         <details className="fold">
           <summary>推演过程 · 每一步都可复核<span className="chev" dangerouslySetInnerHTML={{ __html: IC.chev }} /></summary>
@@ -713,7 +724,7 @@ function VRecordDetail() {
             <div className="hexcaption"><div className="hn">{r.cast.ben.name}</div><div className="hs">上{TRI[r.cast.ben.upper].n} 下{TRI[r.cast.ben.lower].n}　第 {r.cast.ben.no} 卦</div></div>
           </div>
           {r.cast.matter ? <div className="card" style={{ padding: '11px 14px', marginTop: 10 }}><span className="tiny muted">当时所问 · </span><b style={{ fontFamily: 'var(--serif)', fontSize: 14 }}>{r.cast.matter}</b></div> : null}
-          <div className="relcard"><div className="lab">体用关系 · 本卦</div><div className="rel">{r.cast.tiYong.rel}<small>体 {r.cast.tiYong.tiName}{r.cast.tiYong.tiWx} · 用 {r.cast.tiYong.yongName}{r.cast.tiYong.yongWx}</small></div><div className="onedesc">{r.reading.p0}</div><div className="rope" /><div className="rope2" /></div>
+          <div className="relcard"><div className="lab">体用关系 · 本卦</div><div className="rel">{r.cast.tiYong.rel}<small>体 {r.cast.tiYong.tiName}{r.cast.tiYong.tiWx} · 用 {r.cast.tiYong.yongName}{r.cast.tiYong.yongWx}</small></div><div className="onedesc">{r.reading.p0}</div><div className="reltags"><span className="reltag">{REL_TAG[r.cast.tiYong.rel] || '关系标签'}</span></div><div className="rope" /><div className="rope2" /></div>
           <div className="sec"><div className="sh"><span className="no">01</span><h3>当时的复盘提示</h3><span className="line" /></div><ul className="points">{r.reading.points.map((p, k) => <li key={k}><span className="bull" /><span>{p}</span></li>)}</ul></div>
           <div className="sec"><div className="sh"><span className="no">02</span><h3>原文与推演</h3><span className="line" /></div>
             <details className="fold"><summary>本卦 {r.cast.ben.name} · 卦辞<span className="chev" dangerouslySetInnerHTML={{ __html: IC.chev }} /></summary><div className="fbody"><p className="quote">「{r.cast.ben.guaCi}」</p><p className="tiny muted">《周易·{r.cast.ben.name}》卦辞（公版底本）</p></div></details>

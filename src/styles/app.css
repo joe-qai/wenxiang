@@ -193,6 +193,8 @@
   .relcard .rel{font-family:var(--serif);font-size:32px;font-weight:700;letter-spacing:.12em;margin-top:6px;line-height:1.15}
   .relcard .rel small{font-size:13px;letter-spacing:.08em;font-weight:400;color:#D8CFBC;margin-left:8px;font-family:var(--sans)}
   .relcard .onedesc{font-size:13px;color:#D9D2C1;margin-top:8px;line-height:1.65}
+  .relcard .reltags{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+  .relcard .reltag{font-size:11px;font-weight:600;letter-spacing:.04em;border-radius:999px;padding:4px 12px;color:#F3EDE0;background:rgba(243,237,224,.14);border:1px solid rgba(243,237,224,.28)}
   .relcard .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
   .relcard .chip{font-size:11px;border:1px solid rgba(243,237,224,.24);border-radius:999px;padding:4px 10px;color:#E9E1D0}
   .relcard .rope{position:absolute;right:-26px;top:-26px;width:110px;height:110px;border-radius:50%;border:1px solid rgba(243,237,224,.13)}

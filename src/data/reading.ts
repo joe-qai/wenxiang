@@ -1,5 +1,6 @@
 // 断语与复盘提示（原创 · 中性 · 规则层）：五类体用关系 × 六类问事
 import type { CastResult } from '../engine/meihua';
+import { READING_LIB } from './reading-lib';
 
 /* 六类问事：工作 / 生活 / 感情 / 学习 / 人际沟通 / 其它 */
 export const TOPICS = ['工作','生活','感情','学习','人际沟通','其它'];
@@ -59,8 +60,11 @@ export function buildReading(cast: CastResult, topic?: string): Reading {
   const tp = (topic && REL_TEXT[rel][topic]) ? topic : '其它';
   const p0 = REL_TEXT[rel][tp];
   const hash = (b.no * 7 + cast.moving * 3 + (TOPICS.indexOf(tp)+1)) % 3;
+  // 断语库（64 卦 × 5 体用 × 6 话题 = 1920 条）：与 p0 同源同义，额外带上「卦专属一句」
+  const hit = READING_LIB.find((e) => e.no === b.no && e.rel === rel && e.topic === tp);
+  const gistLine = hit ? `本卦「${b.name}」：${hit.gist}` : `本卦「${b.name}」：${b.gist}`;
   const points = [
-    `本卦「${b.name}」：${b.gist}`,
+    gistLine,
     `${cast.tiYong.rel}（体${cast.tiYong.tiName}${cast.tiYong.tiWx} / 用${cast.tiYong.yongName}${cast.tiYong.yongWx}）：${p0}`,
     `可以试着做：${ADVICE[rel][hash]}`
   ];

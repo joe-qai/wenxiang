@@ -39,10 +39,12 @@ async function api(method, path, body) {
 }
 
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'dist-ssr', '.git', '.vite', 'coverage']);
+const SKIP_PATHS = new Set(['scripts/tmp']);
 function walk(dir, out = []) {
   for (const name of readdirSync(dir).sort()) {
     const full = join(dir, name);
     const rel = relative(root, full).replace(/\\/g, '/');
+    if (SKIP_PATHS.has(rel)) continue;
     const st = statSync(full);
     if (st.isDirectory()) {
       if (SKIP_DIRS.has(name) || name.startsWith('.chrome-prof') || name.startsWith('.cp-')) continue;
