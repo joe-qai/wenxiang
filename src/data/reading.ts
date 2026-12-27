@@ -3,6 +3,7 @@ import type { CastResult } from '../engine/meihua';
 import { lookupReading } from './reading-lib';
 import { SOURCES } from './sources';
 import { ENGINE_VERSION } from '../engine/meihua';
+import { filterContent } from '../content/forbidden';
 
 /* 六类问事：工作 / 生活 / 感情 / 学习 / 人际沟通 / 其它 */
 export const TOPICS = ['工作','生活','感情','学习','人际沟通','其它'];
@@ -81,8 +82,11 @@ export function buildReading(cast: CastResult, topic?: string): Reading {
     gistLine,
     `${cast.tiYong.rel}（体${cast.tiYong.tiName}${cast.tiYong.tiWx} / 用${cast.tiYong.yongName}${cast.tiYong.yongWx}）：${p0}`,
     `可以试着做：${adviceText}`
-  ];
-  return {rel, p0, points, hash, topic:tp, sourceId: readingSourceId, advice: adviceText, gist: hit ? hit.gist : b.gist};
+  ].map((s) => filterContent(s, 'generated').text);
+  const safeP0 = filterContent(p0, 'generated').text;
+  const safeAdvice = filterContent(adviceText, 'generated').text;
+  const safeGist = filterContent(hit ? hit.gist : b.gist, 'generated').text;
+  return {rel, p0: safeP0, points, hash, topic:tp, sourceId: readingSourceId, advice: safeAdvice, gist: safeGist};
 }
 
 /** buildReading 自身输出的来源引用闭包（供 scripts/check-sources.mjs 与测试核对：每条解读都能追溯到 sources.ts 登记项）。 */

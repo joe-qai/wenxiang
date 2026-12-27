@@ -2,6 +2,23 @@
 
 本项目遵循「日期 + 语义化版本」记录；日期均为北京时间。
 
+## v0.3.6 — 2026-12-27
+
+主题：**关于页精简；A1–A4 合规补齐（分级词表、隐私三件套、许可证与治理文件、引擎规格与 42 条向量）**。
+
+### 变更
+- **关于页精简（按用户要求）**：删除「无障碍与分享」整节；来源与出处卡片去掉右上角来源 id 与网址链接（只留类型、标题、来源机构与说明）；「版本与算法口径」改称「算法口径」，去掉「版本」「引擎」两行，页脚同步去掉 `v0.3.6` 字样，来源卡也不再出现 `ENGINE_VERSION`。
+- **A1 输入/输出敏感词表**：新增 `src/content/forbidden.ts`（L1 疾病诊断/生死寿命/投资买卖/灾祸恐吓/改运消灾/亲属相克/招揽未成年人 → 硬拦截并替换中性提示；L2 禁用宣传词 → 拦截不上线；L3 宿命/绝对化表述 → 映射中性表达；古籍原文 `kind='quote'` 放行并附引文标注）。接入「起卦之前」所问之事与「后来怎样了」一句话、`buildReading` 输出、`buildShareText` 与分享卡绘制文案；新增 `check:sensitive` 上线内容扫描并纳入 `npm run verify` 与 CI。
+- **A2 隐私与协议短版**：新增 `docs/privacy.md`、`docs/terms.md`、`docs/pipia.md`；页面「关于 → 隐私与协议」提供三份短版弹窗（隐私政策 / 用户协议 / 个人信息影响评估，右上角 × 关闭、Esc 关闭、Tab 切换）。文案与实际存储一致（仅 `localStorage('wenxiang.v2')` 与 `sessionStorage('wenxiang.ageAck')`）。
+- **A3 仓库治理文件**：`LICENSE`（MIT，代码）、`CONTENT-LICENSE.md`（原创内容非商业与引文授权口径）、`public/robots.txt`、`public/sitemap.xml`（只收录静态首页，不列 hash 伪路径）。
+- **A4 引擎规格与向量**：`docs/engine-spec.md`（输入/输出/历法与时辰口径/边界规则/版本规则）；`src/test/engine-vectors.test.ts` 42 条数据驱动向量（4 组取余 + 18 条时间 + 20 条报数/数字）+ 64×6 结构性不变量断言。
+- **分享文案顺手修正**：「图片右下角二维码」改为「图片下方二维码」，与 v0.3.4 居中版一致。
+- 引擎口径不变（`0.2.0`）；v1 维持不接 LLM，LLM 接入设计稿待确认后再实现。
+
+### 测试
+- Vitest 11 个文件 **148 项**通过；`npx tsc --noEmit` 0 错；`npm run verify` 全过（含来源闭包与敏感词扫描）；`npm run build` 成功：`index-*.js` 260.02 KB（gzip 101.25 KB）、`reading-library-*.js` 284.73 KB（gzip 21.03 KB）、CSS 31.08 KB（gzip 7.02 KB），`robots.txt` / `sitemap.xml` 进入产物。
+- Headless Chrome CDP 实测 **19 项**全过（`verify-v036`）：关于页三处精简、三份协议弹窗打开/切换/Esc、一级词硬拦截、三级词改写放行、`robots.txt` 与 `sitemap.xml` 200；v0.3.5（13 项）、v0.3.4（24 项）、v0.3.3（33 项）回归全部通过。
+
 ## v0.3.5 — 2026-12-27
 
 主题：**提示条改浅色半透明；分享面板「保存 + 分享」双按钮常在（分享即第三方应用入口）**。

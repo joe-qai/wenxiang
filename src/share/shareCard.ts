@@ -6,6 +6,7 @@ import qrcode from 'qrcode-generator';
 import type { CastResult } from '../engine/meihua';
 import { TRI } from '../engine/meihua';
 import { buildReading, REL_TAG, type Reading } from '../data/reading';
+import { filterContent } from '../content/forbidden';
 
 export const SHARE_CARD_W = 900;
 export const SHARE_CARD_H = 1200;
@@ -65,7 +66,11 @@ export function parseShareHash(hash: string): { no: number; moving: number } | n
 
 /** 分享文案（文本版，用于 navigator.share 的 text 字段）；含二维码提示，不含站点地址明文。 */
 export function buildShareText(d: ShareCardData): string {
-  return `问象 · 梅花易数｜${d.benName}（第 ${d.no} 卦，动第 ${d.moving} 爻）· 体用关系：${d.rel}（${d.relTag}）。${d.gist} ${SHARE_DISCLAIMER}，不构成任何建议。长按或扫码图片右下角二维码可回看同一卦。`;
+  const gist = filterContent(d.gist, 'generated').text;
+  return filterContent(
+    `问象 · 梅花易数｜${d.benName}（第 ${d.no} 卦，动第 ${d.moving} 爻）· 体用关系：${d.rel}（${d.relTag}）。${gist} ${SHARE_DISCLAIMER}，不构成任何建议。长按或扫码图片下方二维码可回看同一卦。`,
+    'generated'
+  ).text;
 }
 
 export function shareCardFilename(d: ShareCardData): string {
@@ -281,7 +286,7 @@ export function drawShareCard(ctx: Ctx2D, d: ShareCardData): void {
   // 一句中性提示（来自本卦主题句）
   ctx.fillStyle = C.ink;
   ctx.font = `500 36px ${SERIF}`;
-  const gistLines = wrapLines(ctx, d.gist || '', 740).slice(0, 3);
+  const gistLines = wrapLines(ctx, filterContent(d.gist || '', 'generated').text, 740).slice(0, 3);
   const gistTop = 886;
   gistLines.forEach((ln, i) => ctx.fillText(ln, CX, gistTop + i * 54));
 

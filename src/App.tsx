@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { useStore, countDue, type RecordItem } from './state/store';
 import { useUI, toast, openModal } from './state/ui';
-import { castByTime, castByNumbers, castByHexNo, TRI, ENGINE_VERSION } from './engine/meihua';
+import { castByTime, castByNumbers, castByHexNo, TRI } from './engine/meihua';
 import { buildReading, REL_TAG, TOPICS } from './data/reading';
 import { loadReadingLib, getReadingLib } from './data/reading-lib';
 import { SOURCES, SOURCE_LIST } from './data/sources';
@@ -9,7 +9,8 @@ import { QUESTIONS, SKIP_LABEL } from './data/face';
 import { computeFace, faceCounts } from './engine/face';
 import { yaoText, yaoTitle, YAO_SOURCE } from './data/yao';
 import { IC } from './ui/icons';
-import { APP_VERSION } from './version';
+import { filterContent, NEUTRAL_FALLBACK } from './content/forbidden';
+import { LEGAL_DOCS, LEGAL_LABELS } from './content/legal';
 import {
   shareCardDataFromCast, buildShareText, shareCardFilename, drawShareCard,
   parseShareHash, SHARE_DISCLAIMER, SHARE_CARD_W, SHARE_CARD_H, type ShareCardData,
@@ -381,7 +382,7 @@ function Modals() {
     <div id="modal" className="open">
       <div className="backdrop" onClick={closeModal} aria-hidden="true" />
       <div
-        className={`sheet ${modal.kind === 'share' ? 'share' : ''}`}
+        className={`sheet ${modal.kind === 'share' ? 'share' : modal.kind === 'legal' ? 'legal' : ''}`}
         ref={ref}
         role="dialog"
         aria-modal="true"
@@ -425,6 +426,25 @@ function Modals() {
             <div className="confirm-d" id="modal-desc">将清空本机上全部记录（当前 {records.length} 条）以及引导状态，无法恢复。</div>
             <div className="btnrow"><button type="button" className="btn ghost" onClick={closeModal}>取消</button><button type="button" className="btn cinnabar" onClick={() => { s.resetAll(); try { sessionStorage.removeItem('wenxiang.ageAck'); } catch { /* ignore */ } closeModal(); toast('已清除本机全部记录'); }}>确认删除</button></div>
           </>
+        ) : null}
+        {modal.kind === 'legal' ? (
+          <div className="sheetbody legalbody">
+            <h3 id="modal-title">{LEGAL_DOCS[modal.doc].title}</h3>
+            <p className="msub" id="modal-desc">更新于 {LEGAL_DOCS[modal.doc].updated}</p>
+            <p className="legallead">{LEGAL_DOCS[modal.doc].lead}</p>
+            {LEGAL_DOCS[modal.doc].sections.map((sec) => (
+              <div className="legalsec" key={sec.h}>
+                <h4>{sec.h}</h4>
+                {sec.lines.map((ln) => <p key={ln}>{ln}</p>)}
+              </div>
+            ))}
+            <div className="legaltabs">{LEGAL_LABELS.map((x) => (
+              <button type="button" key={x.key} className={`pill ${modal.doc === x.key ? 'on' : ''}`} onClick={() => useUI.getState().openModal({ kind: 'legal', doc: x.key })}>{x.label}</button>
+            ))}</div>
+          </div>
+        ) : null}
+        {modal.kind === 'legal' ? (
+          <button type="button" className="sheetx" onClick={closeModal} aria-label="关闭说明" dangerouslySetInnerHTML={{ __html: IC.close }} />
         ) : null}
       </div>
     </div>
@@ -621,7 +641,13 @@ function VCastGate() {
       <p className="tiny muted" id="matterHint" style={{ marginTop: -6 }}>{matter.trim().length >= 2 ? '已记下这一次要问的事。起卦后不可改，想重摇请回上一步重新填写。' : '先写下这一次要问的那件事，至少 2 个字。每次起卦都会清空重来。'}</p>
       <div className="sectlabel"><span>诚心确认</span></div>
       <button type="button" role="checkbox" aria-checked={ack} className={`opt ${ack ? 'on' : ''}`} onClick={() => setCastGateAck(!ack)}><span className="dot" aria-hidden="true" /><span>我已想清楚要问的事，诚心起这一卦，不对结果预设答案。</span></button>
-      <div className="cta"><button type="button" className="btn primary" id="gateBtn" disabled={!ok} onClick={() => { if (!ok) { toast('请先写下所问之事，并勾选诚心确认'); return; } go('castPick'); }}>三不占已确认，选择起卦方式</button></div>
+      <div className="cta"><button type="button" className="btn primary" id="gateBtn" disabled={!ok} onClick={() => {
+        if (!ok) { toast('请先写下所问之事，并勾选诚心确认'); return; }
+        const check = filterContent(matter, 'input');
+        if (check.blocked) { toast(NEUTRAL_FALLBACK); return; }
+        if (check.rewritten) { setMatter(check.text); toast('已把表述调整为中性说法'); }
+        go('castPick');
+      }}>三不占已确认，选择起卦方式</button></div>
       <div className="btnrow"><button type="button" className="btn ghost" onClick={() => go('home')}>暂不起卦，回首页</button></div>
       <p className="disclaimerline">三不占为传统易占的规约，本页仅作提醒；本工具不提供预测或化解服务。</p>
     </>
@@ -984,7 +1010,12 @@ function VRecordDetail() {
         <p className="tiny muted" style={{ marginTop: 4 }}>给未来的自己留一条回看记录（只存本机）。</p>
         <div className="fbopts" role="tablist" aria-label="回看结果">{fb.map((f) => <button type="button" key={f} role="tab" aria-selected={r.feedback === f} className={`pill ${r.feedback === f ? 'on' : ''}`} onClick={() => { setFeedback(r.id, f); setSavedShow(true); toast('已记下“' + f + '”'); }}>{f}</button>)}</div>
         <textarea className="textarea-note" placeholder="想补充一句话吗？（可选，仅本机保存）" value={note} onChange={(e) => setNote(e.target.value)} />
-        <div className="btnrow" style={{ marginTop: 10 }}><button type="button" className="btn soft" onClick={() => { setFeedbackNote(r.id, note); setSavedShow(true); toast('已在本机保存'); }}>保存这句话</button></div>
+        <div className="btnrow" style={{ marginTop: 10 }}><button type="button" className="btn soft" onClick={() => {
+          const check = filterContent(note, 'input');
+          if (check.blocked) { toast(NEUTRAL_FALLBACK); return; }
+          if (check.rewritten) { setNote(check.text); toast('已把表述调整为中性说法'); }
+          setFeedbackNote(r.id, check.text); setSavedShow(true); toast('已在本机保存');
+        }}>保存这句话</button></div>
         <div className="fbsaved" style={{ display: savedShow ? 'block' : 'none' }}>已保存在本机</div>
       </div>
       <p className="disclaimerline">回填仅用于你自己的复盘，不用于任何对外统计或准确率宣称。</p>
@@ -1012,38 +1043,39 @@ function VAbout() {
         <ul><li>不是预测服务、咨询服务，不提供任何医疗、投资、法律或心理建议；</li><li>不宣称任何准确率，不做任何“化解”“改运”类服务；</li><li>不对你的外貌、人格或价值做任何评价。</li></ul>
       </div>
       <div className="aboutsec">
-        <h3>无障碍与分享</h3>
-        <ul><li>全站可用键盘操作：按钮与记录项可 Tab 聚焦，弹层可用 Esc 关闭并把焦点归还给触发处；</li><li>系统开启「减少动态效果」时，页面动效会自动关闭；</li><li>分享卡在你的设备上生成，只含卦象、二维码（仅卦序与动爻）、一句中性提示与免责声明，不含所问之事，不上传、不生成短链；卡面与分享文案不出现站点地址，扫二维码即可回看同一卦。</li></ul>
-      </div>
-      <div className="aboutsec">
         <h3>数据说明</h3>
         <ul><li>账号体系安排在后续版本；当前版本你的问卷答案、卦例与复盘内容只保存在这台设备的浏览器里，不上传；</li><li>本地数据可随时在下方一键清除；</li><li>无第三方追踪、无统计脚本。</li></ul>
         <div className="btnrow"><button type="button" className="btn ghost" aria-label="删除我的数据" onClick={() => openModalFromUI({ kind: 'wipe' })}>删除我的数据</button></div>
+      </div>
+      <div className="aboutsec">
+        <h3>隐私与协议</h3>
+        <p>数据只留在本机，不上传、无账号、无第三方追踪。可查看以下短版说明：</p>
+        <div className="legallinks">
+          {LEGAL_LABELS.map((x) => <button type="button" key={x.key} className="btn soft" onClick={() => openModalFromUI({ kind: 'legal', doc: x.key })}>{x.label}</button>)}
+        </div>
       </div>
       <div className="aboutsec">
         <h3>来源与出处</h3>
         <div className="srclist">
           {SOURCE_LIST.map((src) => (
             <div className="srcitem" key={src.id}>
-              <div className="srctop"><span className={`srckind ${src.kind === '古籍原文' ? 'classic' : src.kind === '算法规则' ? 'rule' : 'orig'}`}>{src.kind}</span><code>{src.id}</code></div>
+              <div className="srctop"><span className={`srckind ${src.kind === '古籍原文' ? 'classic' : src.kind === '算法规则' ? 'rule' : 'orig'}`}>{src.kind}</span></div>
               <div className="srctitle">{src.title}</div>
-              <div className="srcmeta">{src.origin}{src.url ? <> · <a href={src.url} target="_blank" rel="noopener noreferrer">{src.url}</a></> : null}</div>
+              <div className="srcmeta">{src.origin}</div>
               <div className="srcnote2">{src.note}</div>
             </div>
           ))}
         </div>
       </div>
       <div className="aboutsec">
-        <h3>版本与算法口径</h3>
+        <h3>算法口径</h3>
         <div className="card" style={{ padding: '6px 14px' }}>
-          <div className="verrow"><span>版本</span><span>v{APP_VERSION}</span></div>
-          <div className="verrow"><span>引擎</span><span>{ENGINE_VERSION}</span></div>
           <div className="verrow"><span>起卦口径</span><span>先天八卦数 1–8 · 余 0 取 8 / 6</span></div>
           <div className="verrow"><span>农历</span><span>浏览器内置中国历法换算</span></div>
           <div className="verrow" style={{ borderBottom: 0 }}><span>引用</span><span>《周易》公版原文 + 每条出处</span></div>
         </div>
       </div>
-      <p className="footnote" style={{ marginTop: 24 }}>问象 Wenxiang v{APP_VERSION} · 仅作传统文化学习与自我复盘参考<br />全部内容为学习用途，不构成任何决策依据</p>
+      <p className="footnote" style={{ marginTop: 24 }}>问象 Wenxiang · 仅作传统文化学习与自我复盘参考<br />全部内容为学习用途，不构成任何决策依据</p>
     </>
   );
 }

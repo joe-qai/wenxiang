@@ -1,7 +1,7 @@
 {
   "name": "wenxiang",
   "private": true,
-  "version": "0.3.5",
+  "version": "0.3.6",
   "type": "module",
   "description": "问象 Wenxiang — 传统文化学习与自我复盘静态站点（面相观察 + 梅花易数）",
   "scripts": {
@@ -11,7 +11,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "check:sources": "node scripts/check-sources.mjs",
-    "verify": "node scripts/verify-yao-ci.mjs && node scripts/check-sources.mjs"
+    "check:sensitive": "vitest run src/test/forbidden.test.ts src/test/content-safety.test.ts",
+    "verify": "node scripts/verify-yao-ci.mjs && node scripts/check-sources.mjs && npm run check:sensitive"
   },
   "dependencies": {
     "qrcode-generator": "^2.0.4",
@@ -20,6 +21,7 @@
     "zustand": "^4.5.5"
   },
   "devDependencies": {
+    "@types/node": "^20.19.43",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",

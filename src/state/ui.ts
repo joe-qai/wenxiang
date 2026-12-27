@@ -6,6 +6,7 @@ export type ModalState =
   | { kind: 'clear' }
   | { kind: 'wipe' }
   | { kind: 'share' }
+  | { kind: 'legal'; doc: 'privacy' | 'terms' | 'pipia' }
   | null;
 
 interface UIState {

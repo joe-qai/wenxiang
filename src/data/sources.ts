@@ -18,7 +18,7 @@ export const SOURCES = {
     title: '《周易》卦辞与爻辞（通行本）',
     kind: '古籍原文',
     license: '公版（作者逝世逾两千年）',
-    origin: '维基文库 zh.wikisource.org · 朱熹《周易本义》系统通行本',
+    origin: '维基文库 · 朱熹《周易本义》系统通行本',
     url: 'https://zh.wikisource.org/wiki/周易',
     note: '64 卦卦辞 + 384 条爻辞（每卦 6 爻）。仅做繁转简、清理维基标记与剥离“用九/用六”尾缀，不增删原文。',
   },
@@ -43,7 +43,7 @@ export const SOURCES = {
     title: '梅花易数推演规则（确定性算法）',
     kind: '算法规则',
     license: '原创实现',
-    origin: '问象引擎 engine/meihua.ts（ENGINE_VERSION = 0.2.0）',
+    origin: '问象推演规则 engine/meihua.ts',
     note: '先天八卦数 1–8、余 0 取 8 / 6；时间起卦取农历年月日时数，报数 / 数字起卦取两数；本卦 → 互卦 → 变卦，体用按动爻所在上下卦划分；每一步在 trace 中可复核。',
   },
 } as const satisfies Record<string, SourceEntry>;
