@@ -56,6 +56,13 @@
 
   /* cards */
   .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+  /* AI 辅助表达（演示模式）：结果页示例文案卡 + 关于页 BYOK 演示输入 */
+  .llmcard{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:12px 14px}
+  .llmrow{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px}
+  .llmbadge{font-size:11px;line-height:1.5;color:var(--cinnabar);border:1px solid currentColor;border-radius:999px;padding:2px 9px;white-space:nowrap;flex:none}
+  .llmtext{font-size:14px;line-height:1.85;margin:2px 0 10px;color:var(--ink)}
+  .llmnote{font-size:12px;line-height:1.7;color:var(--muted)}
+  .field input.byokkey{height:44px;font-size:14px;font-weight:500;font-family:var(--sans);letter-spacing:0}
   .card.ink{background:var(--ink);color:#F2ECDF;border-color:var(--ink)}
   .card.ink .muted{color:#B9B4A6}
 

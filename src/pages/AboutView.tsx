@@ -1,11 +1,16 @@
 // 关于页（按需懒加载）：来源清单、算法口径与隐私协议入口都在这里，首屏不需要（P0-PF-01）。
-import { useUI } from '../state/ui';
+import { useRef } from 'react';
+import { useUI, toast } from '../state/ui';
 import { SOURCE_LIST } from '../data/sources';
 import { LEGAL_LABELS } from '../content/legalMeta';
+import { AI_BYOK_DEMO_NOTE, AI_DEMO_BADGE } from '../interpreter/demo';
 
 /* ============ P12 关于 ============ */
 export default function VAbout() {
   const openModalFromUI = useUI((s) => s.openModal);
+  // BYOK 演示输入：非受控、不读取、不保存、不发送；清空仅重置 DOM 值。
+  const keyRef = useRef<HTMLInputElement>(null);
+  const clearKey = () => { if (keyRef.current) keyRef.current.value = ''; toast('已清空演示输入'); };
   return (
     <>
       <div className="abouthero">
@@ -26,6 +31,22 @@ export default function VAbout() {
         <h3>数据说明</h3>
         <ul><li>账号体系安排在后续版本；当前版本你的问卷答案、卦例与复盘内容只保存在这台设备的浏览器里，不上传；</li><li>本地数据可随时在下方一键清除；</li><li>无第三方追踪、无统计脚本。</li></ul>
         <div className="btnrow"><button type="button" className="btn ghost" aria-label="删除我的数据" onClick={() => openModalFromUI({ kind: 'wipe' })}>删除我的数据</button></div>
+      </div>
+      <div className="aboutsec">
+        <h3>AI 辅助表达（演示）</h3>
+        <p>已开启「AI 辅助表达」<b>演示模式</b>：结果页会给出一段由本机规则模板改写生成的示例文案。接入方式为<b>自带 Key（BYOK）</b>，<b>不使用代理</b>，当前<b>不调用任何模型、不联网</b>。</p>
+        <div className="llmcard">
+          <div className="llmrow"><b>接入方式</b><span className="llmbadge">{AI_DEMO_BADGE}</span></div>
+          <div className="llmrow" style={{ marginTop: 8 }}><span>自带 Key（BYOK）</span><span className="tiny muted">已选 · 演示</span></div>
+          <div className="llmrow" style={{ marginTop: 6 }}><span className="muted">本站代理</span><span className="tiny muted">未开放（本版本不使用代理）</span></div>
+          <div className="llmnote" style={{ marginTop: 10 }}>{AI_BYOK_DEMO_NOTE}</div>
+          <div className="field" style={{ marginTop: 8 }}>
+            <label htmlFor="byokKey">模型服务密钥（仅演示占位，不会被读取）</label>
+            <input id="byokKey" ref={keyRef} className="byokkey" type="password" autoComplete="off" spellCheck={false} placeholder="演示输入：不读取、不保存、不发送" />
+          </div>
+          <button type="button" className="btn ghost sm" onClick={clearKey}>清空输入</button>
+        </div>
+        <p className="tiny muted" style={{ marginTop: 8 }}>真实接入模型前，仍需确认运营主体、完成生成式 AI 备案/登记与 AI 标识评估；本演示不触发上述义务。</p>
       </div>
       <div className="aboutsec">
         <h3>隐私与协议</h3>

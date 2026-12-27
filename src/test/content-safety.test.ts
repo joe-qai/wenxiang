@@ -18,6 +18,7 @@ const TARGETS: Array<{ name: string; kind?: ContentKind; text: () => string }> =
   { name: 'src/data/reading-library.json', text: () => read('src/data/reading-library.json') },
   { name: 'src/share/shareCard.ts', text: () => stripComments(read('src/share/shareCard.ts')) },
   { name: 'src/data/yao-ci.json', kind: 'quote', text: () => read('src/data/yao-ci.json') },
+  { name: 'src/interpreter/demo.ts', text: () => stripComments(read('src/interpreter/demo.ts')) },
 ];
 
 describe('A3 上线内容安全扫描', () => {

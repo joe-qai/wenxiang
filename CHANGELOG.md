@@ -2,6 +2,26 @@
 
 本项目遵循「日期 + 语义化版本」记录；日期均为北京时间。
 
+## v0.4.0 — 2026-12-27
+
+主题：**「AI 辅助表达」演示模式上线：自带 Key（BYOK）交互演示、不使用代理、不实际请求 LLM**。
+
+### 决策（2026-12-27 用户拍板）
+- **启动 AI**：选择 **BYOK（用户自带 Key）**，**不使用代理**；本阶段为 **demo 演示**，**不实际请求 LLM**（不联网、不调用任何模型）。
+
+### 变更
+- **新增 `src/interpreter/demo.ts`**：`AI_ENABLED = true`、`AI_MODE = 'byok-demo'`；`buildAiDemo(cast, reading)` 用规则层 `gist / p0 / advice` 在本机改写为演示文案，并经 A1 `filterContent` 过滤；模块无网络原语、无 Key 读写、无 localStorage/sessionStorage。
+- **显式标识**：徽标「演示 · 未调用模型」、标签「AI 辅助表达 · 演示模式」、说明「演示文案：由本机规则模板改写生成，未联网、未调用任何模型、未发送任何数据。」——不把模板改写冒充为真实 AI 生成内容。
+- **结果页**：新增「02 AI 辅助表达」卡片（演示徽标 + 演示文案 + 说明），原「原文与出处」顺延为 03。
+- **关于页**：新增「AI 辅助表达（演示）」节——BYOK 已选、代理标注未开放；模型服务 Key 为非受控密码框（**不读取、不保存、不发送**）+「清空输入」按钮；并说明真实接入前仍需确认主体、完成备案/登记与标识评估。
+- **隐私与协议同步**：`docs/privacy.md`、`docs/pipia.md` 与关于页协议短版补充 AI 演示模式说明（不联网、不调用模型、Key 不读取不保存不发送）。
+- **分享卡/分享文案不含 AI 内容**：演示模式不生成真实 AI 文案，故不加 AI 标识；真实接入后按拍板项 7 另行处理。
+- 新增样式 `.llmcard / .llmrow / .llmbadge / .llmtext / .llmnote / .byokkey`。
+- 引擎口径不变（`0.2.0`）。
+
+### 测试
+- `npx tsc --noEmit` 0 错；Vitest **13 个文件 159 项**通过（新增 `src/test/ai-demo.test.ts` 4 项：仅 BYOK 演示、源码无网络/存储/密钥原语、BYOK 输入非受控、演示文案确定且过 A1 词表与上线扫描、结果页带标识且不进分享卡）；`content-safety` 扫描纳入 `src/interpreter/demo.ts`；`npm run verify` 通过；`npm run build` 成功（入口 `index-*.js` 209.23 KB / **gzip 74.01 KB**，仍 ≤75 KB；`AboutView` chunk 4.21 KB / gzip 2.24 KB）。
+
 ## v0.3.9 — 2026-12-27
 
 主题：**Lighthouse 五项 P0 补齐：首屏入口拆包（gzip 101.25 → 73.53 KB）、viewport 允许缩放、单选组 radiogroup、表单 label 关联、语义 h1**。

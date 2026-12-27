@@ -8,6 +8,7 @@ import { SOURCES } from './data/sources';
 import { parseShareHash } from './share/shareHash';
 import { IC } from './ui/icons';
 import { filterContent, NEUTRAL_FALLBACK } from './content/forbidden';
+import { buildAiDemo, AI_DEMO_BADGE } from './interpreter/demo';
 
 // 分享面板（含 qrcode-generator / shareCard）、协议正文、爻辞库、面相三视图与关于页均按需加载：
 // 不进入首屏入口包（P0-PF-01）。
@@ -615,6 +616,7 @@ function VHexResult() {
   const c = cast.result;
   if (!c) return <div className="empty"><b>还没有卦象</b><div className="btnrow" style={{ justifyContent: 'center' }}><button type="button" className="btn primary" onClick={() => go('castPick')}>去起一卦</button></div></div>;
   const rd = buildReading(c, c.topic || '工作');
+  const aiDemo = buildAiDemo(c, rd);
   const yaoName = ['初爻', '二爻', '三爻', '四爻', '五爻', '上爻'][c.moving - 1];
   const saveCast = () => {
     if (savedCast) { toast('这条已经在记录里了'); return; }
@@ -652,7 +654,14 @@ function VHexResult() {
         <div className="glosstip"><b>怎么读：</b>本卦像“事情的起手式”，互卦像“过程中的内里”，变卦像“变化的去向”；体用关系说的是“自己”与“眼下这件事”的力气对比。</div>
       </div>
       <div className="sec">
-        <div className="sh"><span className="no">02</span><h3>原文与出处</h3><span className="line" /></div>
+        <div className="sh"><span className="no">02</span><h3>AI 辅助表达</h3><span className="line" /><span className="llmbadge">{AI_DEMO_BADGE}</span></div>
+        <div className="llmcard">
+          <p className="llmtext">{aiDemo.text}</p>
+          <p className="tiny muted">{aiDemo.notice}真实 AI 接入仍在方案阶段，当前不发送任何数据。</p>
+        </div>
+      </div>
+      <div className="sec">
+        <div className="sh"><span className="no">03</span><h3>原文与出处</h3><span className="line" /></div>
         <details className="fold">
           <summary>本卦 {c.ben.name} · 卦辞<span className="chev" dangerouslySetInnerHTML={{ __html: IC.chev }} /></summary>
           <div className="fbody"><p className="quote">「{c.ben.guaCi}」</p><p className="tiny muted">《周易·{c.ben.name}》卦辞（公版底本）｜ {c.ben.name}为第 {c.ben.no} 卦</p></div>
