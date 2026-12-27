@@ -25,7 +25,7 @@ export function VFaceIntro() {
     <div className="facepage faceintro">
       <div className="pagehead">
         <div className="k">其一 · 观人</div>
-        <h1 className="sr-only">面相观察</h1>
+        <h1>面相观察</h1>
         <p className="sub">一次面向自己的观察练习：照镜对照，凭观察作答。</p>
       </div>
       <div className="factrow">
@@ -107,6 +107,7 @@ export function VFaceResult() {
   return (
     <div className="facepage faceresult">
       <div className="pagehead">
+        <div className="k">观察结果</div>
         <h1>这是你此刻看到的“象”</h1>
         <p className="sub">基于你的自述观察整理，不是对你的评价。{fr.skippedCount ? `（本次跳过 ${fr.skippedCount} 题，不参与结果）` : ''}</p>
       </div>

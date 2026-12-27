@@ -85,7 +85,7 @@ describe('P0-AC-02 / AC-03 / SE-03 语义结构', () => {
     expect(css).not.toContain('.gate-row');
     for (const cls of ['.gate-tile', '.opt.gate-ack', '.gate-actions', '.gate-foot']) expect(css).toContain(cls);
   });
-  it('面相观察 H5 适配（v0.5.4）：三视图包裹、跳过项与跳转链接类名解冲突、矮屏收紧规则', () => {
+  it('面相观察 H5 适配（v0.5.5）：常规屏沿用标准字号与间距（与其它页面一致），矮屏才收紧；跳过项不再与跳转链接冲突', () => {
     const css = read('src/styles/app.css');
     const face = read('src/pages/FaceViews.tsx');
     expect(app).toContain('<a className="skiplink" href="#view">跳到主要内容</a>');
@@ -97,17 +97,29 @@ describe('P0-AC-02 / AC-03 / SE-03 语义结构', () => {
     expect(face).toContain('className={`opt ${picked === oi ? \'on\' : \'\'}`}');
     expect(face).toContain('className="opt skip on"');
     expect(face).toContain('className="opt skip"');
-    // 与顶栏标题去重：说明页/结果页不再重复显示同名大标题或 kicker（保留 sr-only h1 语义）
-    expect(face).toContain('<h1 className="sr-only">面相观察</h1>');
-    expect(face).not.toContain('<h1>面相观察</h1>');
-    expect(face).not.toContain('<div className="k">观察结果</div>');
+    // 常规屏与其它页面一致：标准 pagehead（k + h1 30px + sub）、标准卡片 16px 内边距、标准 15px 选项
+    expect(face).toContain('<h1>面相观察</h1>');
+    expect(face).toContain('<div className="k">观察结果</div>');
     expect(face).toContain('<h1>这是你此刻看到的“象”</h1>');
     expect(face).toContain('className="tiny muted quizhint"');
+    expect(css).toContain('.pagehead h1{font-size:30px;margin-top:10px;letter-spacing:.05em}');
+    expect(css).toContain('.factrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0}');
+    expect(css).toContain('.fact{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 8px;text-align:center}');
+    expect(css).toContain('.fact b{display:block;font-family:var(--serif);font-size:17px;');
+    expect(css).toContain('.steps{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}');
+    expect(css).toContain('.opt{display:flex;align-items:center;gap:11px;width:100%;');
+    expect(css).toContain('padding:15px 15px;font-size:15px;');
+    expect(css).toContain('.quiznav{display:flex;gap:10px;margin-top:24px;align-items:center}');
+    // 上一题按钮图标补尺寸（此前无 width/height 导致 svg 0×0、按钮空白）
+    expect(css).toContain('.quiznav .prev svg{width:20px;height:20px;display:block}');
+    expect(css).toContain('.faceintro .card{padding:16px}');
     // 跳过项不再继承跳转链接的绝对定位（曾导致「暂未观察到（跳过本题）」被隐藏且占宽度溢出）
     expect(css).toContain('.opt.skip{color:var(--muted);border-style:dashed;background:transparent}');
-    expect(css).toContain('.opt{display:flex;align-items:center;gap:11px;width:100%;');
-    expect(css).toContain('.qprompt{font-family:var(--serif);font-size:clamp(20px,5.6vw,24px)');
+    // 矮屏（≤720 高）才启用紧凑排版；更矮（≤600 高）进一步收紧
+    expect(css).toContain('@media (max-height:720px)');
     expect(css).toContain('@media (max-height:600px)');
+    expect(css).toContain('.faceintro .card{padding:12px 14px}');
+    expect(css).toContain('.qprompt{font-size:clamp(20px,5.6vw,24px);line-height:1.4;margin:6px 0 12px}');
     expect(css).toContain('.faceintro .pagehead{padding-top:6px}');
     expect(css).toContain('.quiznav .btn{height:46px}');
   });

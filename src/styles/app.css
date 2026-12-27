@@ -106,83 +106,46 @@
   .entry .stamp{position:absolute;right:14px;top:14px;font-family:var(--serif);font-size:40px;line-height:1;opacity:.13;font-weight:700}
   .footnote{margin-top:22px;text-align:center;font-size:11px;color:var(--muted);line-height:1.7}
 
-  /* intro / text pages（v0.5.4：面相 H5 适配，收紧说明页节奏） */
+  /* intro / text pages（v0.5.5：常规手机沿用标准字号与间距，与其它页面一致；矮屏收紧见 @media(max-height:720px)） */
   .pagehead{padding:14px 2px 6px}
   .pagehead .k{font-size:11px;letter-spacing:.2em;color:var(--cinnabar);font-weight:700}
   .pagehead h1{font-size:30px;margin-top:10px;letter-spacing:.05em}
   .pagehead .sub{color:var(--muted);font-size:13px;margin-top:8px}
-  .factrow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
-  .fact{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center}
-  .fact b{display:block;font-family:var(--serif);font-size:16px;letter-spacing:.04em;line-height:1.4}
-  .fact span{display:block;font-size:10.5px;color:var(--muted);line-height:1.45;margin-top:1px}
+  .factrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0}
+  .fact{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 8px;text-align:center}
+  .fact b{display:block;font-family:var(--serif);font-size:17px;letter-spacing:.04em;line-height:1.4}
+  .fact span{display:block;font-size:11px;color:var(--muted);line-height:1.55;margin-top:2px}
   .notebox{border-left:3px solid var(--cinnabar);padding:2px 0 2px 12px;color:var(--muted);font-size:12.5px;line-height:1.7;margin:16px 0}
-  .steps{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
-  .steps li{display:flex;gap:10px;align-items:flex-start}
-  .steps .sn{font-family:var(--serif);font-size:13px;font-weight:700;color:var(--cinnabar);width:20px;flex:none;line-height:1.5}
-  .steps b{font-size:13.5px;font-weight:600;display:block}
-  .steps span{font-size:12px;color:var(--muted);line-height:1.6}
-  .faceintro .pagehead{padding:10px 2px 2px}
-  .faceintro .pagehead h1{font-size:28px;margin-top:6px}
-  .faceintro .pagehead .sub{margin-top:6px}
-  .faceintro .card{padding:12px 14px}
-  .faceintro .notebox{margin:8px 0;font-size:12px;line-height:1.6;padding:1px 0 1px 10px}
-  .faceintro .btnrow{margin-top:8px}
-  .faceresult .pagehead h1{font-size:clamp(23px,6.8vw,30px);margin-top:0}
+  .steps{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+  .steps li{display:flex;gap:12px;align-items:flex-start}
+  .steps .sn{font-family:var(--serif);font-size:14px;font-weight:700;color:var(--cinnabar);width:22px;flex:none;line-height:1.5}
+  .steps b{font-size:14px;font-weight:600;display:block}
+  .steps span{font-size:12.5px;color:var(--muted)}
+  .faceresult .pagehead h1{font-size:clamp(24px,7vw,30px)}
+  .faceintro .card{padding:16px}
 
-  /* quiz（v0.5.4：H5 一屏可答——含跳过项与下一题；矮屏规则见文末 @media） */
-  .qmeta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-top:2px}
-  .bar{height:4px;border-radius:4px;background:#E5DCCB;overflow:hidden;margin:8px 0 12px}
+  /* quiz：常规屏保持标准选项高度（与其他页面按钮体量一致） */
+  .qmeta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-top:6px}
+  .bar{height:4px;border-radius:4px;background:#E5DCCB;overflow:hidden;margin:10px 0 22px}
   .bar > i{display:block;height:100%;background:var(--cinnabar);border-radius:4px;transition:width .25s ease}
-  .qtitle{font-family:var(--serif);font-size:13px;letter-spacing:.12em;color:var(--muted);font-weight:600;line-height:1.5}
-  .qprompt{font-family:var(--serif);font-size:clamp(20px,5.6vw,24px);font-weight:700;line-height:1.4;margin:6px 0 12px;letter-spacing:.02em}
-  .opts{display:flex;flex-direction:column;gap:8px}
-  .opt{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:11px 13px;font-size:15px;color:var(--ink);cursor:pointer;line-height:1.4;transition:border-color .15s ease,background .15s ease}
+  .qtitle{font-family:var(--serif);font-size:13px;letter-spacing:.12em;color:var(--muted);font-weight:600;line-height:1.6}
+  .qprompt{font-family:var(--serif);font-size:24px;font-weight:700;line-height:1.45;margin:8px 0 20px;letter-spacing:.02em}
+  .opts{display:flex;flex-direction:column;gap:10px}
+  .opt{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:15px 15px;font-size:15px;color:var(--ink);cursor:pointer;line-height:1.4;transition:border-color .15s ease,background .15s ease}
   .opt .dot{width:18px;height:18px;border-radius:50%;border:1.5px solid #BDB29C;flex:none;display:grid;place-items:center;transition:all .15s ease}
   .opt.on{border-color:var(--ink);background:#FBF5EA;box-shadow:inset 0 0 0 1px var(--ink)}
   .opt.on .dot{border-color:var(--ink);background:var(--ink)}
   .opt.on .dot::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--paper)}
   .opt.skip{color:var(--muted);border-style:dashed;background:transparent}
   .opt.skip.on{border-style:solid;color:var(--ink)}
-  .quiznav{display:flex;gap:10px;margin-top:12px;align-items:center}
+  .quiznav{display:flex;gap:10px;margin-top:24px;align-items:center}
   .quiznav .prev{flex:none;width:50px;padding:0}
+  .quiznav .prev svg{width:20px;height:20px;display:block}
   .quiznav .next{flex:1}
-  .quizhint{text-align:center;margin-top:6px;font-size:10.5px;line-height:1.45}
+  .quizhint{text-align:center;margin-top:12px}
 
-  /* forms */
-  .field{margin-bottom:14px}
-  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:7px;letter-spacing:.04em}
-  .field input{width:100%;height:56px;border-radius:15px;border:1px solid var(--line);background:var(--card);font-size:24px;font-weight:700;padding:0 16px;color:var(--ink);font-family:var(--serif);outline:none;letter-spacing:.04em}
-  .field input:focus{border-color:var(--ink)}
-  .field.err input{border-color:var(--cinnabar);background:#FCF3EF}
-  .field .msg{font-size:12px;margin-top:6px;color:var(--muted)}
-  .field.err .msg{color:var(--cinnabar)}
-  .field{min-width:0}
-  .field input{max-width:100%;min-width:0}
-  .field input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;font-size:15px;font-weight:600;font-family:var(--sans);height:48px;padding:0 12px;line-height:46px;text-align:left}
-  .field input[type=datetime-local]::-webkit-date-and-time-value{text-align:left;min-height:0}
-  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .pills{display:flex;flex-wrap:wrap;gap:8px}
-  .pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 15px;font-size:13px;cursor:pointer;color:var(--ink);transition:all .15s ease;line-height:1.4}
-  .pill.on{background:var(--ink);color:#F6F1E7;border-color:var(--ink)}
-  .sectlabel{font-size:12px;color:var(--muted);letter-spacing:.08em;margin:22px 0 10px;display:flex;justify-content:space-between;align-items:center}
-  .cta{margin-top:24px}
-  .cta .btn{width:100%}
-  .readout{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:4px 16px;margin-top:14px}
-  .readout .r{display:flex;justify-content:space-between;align-items:baseline;padding:11px 0;border-bottom:1px dashed #E6DDCB;font-size:13px}
-  .readout .r:last-child{border-bottom:0}
-  .readout .r span{color:var(--muted)}
-  .readout .r b{font-family:var(--serif);font-size:15px;letter-spacing:.03em}
-  .readout .r b.red{color:var(--cinnabar)}
-  .center{text-align:center}
-  /* cast gate (三不占) */
-  .gatecard{padding:6px 16px}
-  .gate-item{display:flex;gap:11px;align-items:flex-start;padding:12px 0;border-bottom:1px dashed #E6DDCB}
-  .gate-item:last-child{border-bottom:0}
-  .gate-item .gi-no{flex:none;width:24px;height:24px;border-radius:50%;border:1px solid var(--cinnabar);color:var(--cinnabar);font-family:var(--serif);font-weight:700;font-size:13px;display:grid;place-items:center;line-height:1;margin-top:1px}
-  .gate-item b{display:block;font-family:var(--serif);font-size:16px;font-weight:700;letter-spacing:.04em;line-height:1.4}
-  .gate-item span{display:block;font-size:12.5px;color:var(--muted);line-height:1.7;margin-top:2px}
-  /* 起卦之前（v0.5.4）：自适应一屏——顶栏已显示「起卦之前」，页内去掉重复大标题（保留 sr-only h1 语义）；
-     三不占左右三等栏平铺铺满整行（页左右各留 clamp 留白，H5 两侧不贴边），整页按可用高度纵向分布（短屏自动收紧间距，320×568 主按钮仍完整可见） */
+  /* 起卦之前（v0.5.4）：顶栏已显示「起卦之前」，页内不渲染重复大标题（保留 sr-only h1 语义）；
+     三不占左右三等栏平铺铺满整行（页左右 clamp 留白），整页按可用高度纵向分布，矮屏收紧见文末 */
   .gatepage{min-height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:0 clamp(5px,2vw,8px)}
   .gatehead{padding:10px 2px 0}
   .gatehead .sub{font-size:13px;margin-top:0;line-height:1.6}
@@ -199,6 +162,34 @@
   .gate-foot{text-align:center;margin-top:8px}
   .gate-foot .linkbtn{font-size:12.5px}
   .disclaimerline.gate-disc{margin-top:8px;padding-top:8px;font-size:11px;line-height:1.55;text-align:center}
+
+  /* 矮屏手机（≤720 高，如 375×667 / 360×640）：面相三视图自适应收紧，保持一屏可读可点 */
+  @media (max-height:720px){
+    .faceintro .pagehead{padding:10px 2px 2px}
+    .faceintro .pagehead h1{font-size:28px;margin-top:6px}
+    .faceintro .pagehead .sub{margin-top:6px}
+    .faceintro .factrow{gap:6px;margin:12px 0}
+    .faceintro .fact{padding:8px 4px;border-radius:12px}
+    .faceintro .fact b{font-size:16px}
+    .faceintro .fact span{font-size:10.5px;line-height:1.45;margin-top:1px}
+    .faceintro .card{padding:12px 14px}
+    .faceintro .steps{margin-top:8px;gap:8px}
+    .faceintro .steps li{gap:10px}
+    .faceintro .steps .sn{font-size:13px;width:20px}
+    .faceintro .steps b{font-size:13.5px}
+    .faceintro .steps span{font-size:12px;line-height:1.6}
+    .faceintro .notebox{margin:8px 0;font-size:12px;line-height:1.6;padding:1px 0 1px 10px}
+    .faceintro .btnrow{margin-top:8px}
+    .qmeta{margin-top:2px}
+    .bar{margin:8px 0 12px}
+    .qtitle{line-height:1.5}
+    .qprompt{font-size:clamp(20px,5.6vw,24px);line-height:1.4;margin:6px 0 12px}
+    .opts{gap:8px}
+    .opt{padding:11px 13px}
+    .quiznav{margin-top:12px}
+    .quizhint{margin-top:6px;font-size:10.5px;line-height:1.45}
+  }
+
   @media (max-height:600px){
     .gatepage{gap:5px}
     .gatehead{padding-top:6px}
@@ -210,10 +201,10 @@
     .opt.gate-ack{padding:7px 10px;margin-top:8px;font-size:12px;gap:8px}
     .gate-foot{margin-top:6px}
     .disclaimerline.gate-disc{margin-top:6px;padding-top:6px}
-    /* 面相 H5：矮屏（≤600 高）收紧间距与字号，问卷保持一屏可答（含跳过项与下一题） */
+    /* 面相 H5：更矮屏（≤600 高）进一步收紧，问卷保持一屏可答（含跳过项与下一题） */
     .faceintro .pagehead{padding-top:6px}
-    .faceintro .pagehead h1{font-size:24px;margin-top:4px}
-    .faceintro .pagehead .sub{margin-top:4px;font-size:12px}
+    .faceintro .pagehead h1{font-size:22px;margin-top:3px}
+    .faceintro .pagehead .sub{margin-top:3px;font-size:12px}
     .faceintro .factrow{margin:6px 0}
     .faceintro .fact{padding:6px 3px}
     .faceintro .fact b{font-size:14.5px}
